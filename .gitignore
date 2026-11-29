@@ -1,3 +1,7 @@
 .idea
 megalinter-reports/
 .venv
+.DS_Store
+/captures/
+__pycache__/
+*.egg-info/

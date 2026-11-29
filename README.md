@@ -43,6 +43,14 @@ The parts required for the project are listed below:
 - [Logic Analyser](https://www.amazon.co.uk/gp/product/B00DAYAREW/ref=ppx_yo_dt_b_search_asin_image?ie=UTF8&psc=1)
 - [3D Printed Transmitter Case](https://www.thingiverse.com/thing:5409419)
 
+## Capturing RF Remote Timings
+
+Use the [RF capture guide](docs/RF_CAPTURE.md) to record buttons with sigrok and generate a Python timing module in `plug_codes`.
+
+```sh
+uv run --project socket_transmitter rf-capture
+```
+
 ## Software Requirements
 
 For the project to work, the following software is needed:

@@ -11,7 +11,7 @@ sdist = { url = "https://files.pythonhosted.org/packages/c4/0f/10b524a12b3445af1
 [[package]]
 name = "smart-rf-plug-transmitter"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "rpi-gpio", marker = "sys_platform == 'linux'" },
 ]
