@@ -1,21 +1,27 @@
 [project]
 name = "smart-rf-plug-transmitter"
 version = "0.1.0"
-description = "A Python Project for Transmitting Signals to Smart RF Plugs using a TCP connection"
+description = "A Python project that captures RF remote timings and transmits them to smart RF plugs over HTTP"
 license = "GPL-3.0-only"
 requires-python = ">=3.14"
 dependencies = [
-    "rpi.gpio>=0.7.1; sys_platform == 'linux'"
-
+    "fastapi>=0.165.0",
+    "uvicorn>=0.55.0",
+    "pyyaml>=6.0.3",
+    "rpi.gpio>=0.7.1; sys_platform == 'linux'",
 ]
 
 [project.scripts]
 rf-capture = "rf_capture:main"
+rf-transmitter = "server:main"
 
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-py-modules = ["rf_capture", "socket_transmitter"]
+py-modules = ["rf_capture", "plug_loader", "rf_transmitter", "server"]
 packages = ["plug_codes"]
+
+[tool.setuptools.package-data]
+plug_codes = ["*.yaml"]

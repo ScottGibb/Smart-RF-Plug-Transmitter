@@ -1,7 +1,8 @@
-FROM python:3.15-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
+# RPi.GPIO only ships as source, so it needs a compiler
 RUN apt-get update && \
 	apt-get install -y --no-install-recommends curl ca-certificates build-essential && \
 	rm -rf /var/lib/apt/lists/*
@@ -23,4 +24,4 @@ ENV TSMT_PIN_NUMBER=11
 ENV PORT_NUMBER=60000
 
 EXPOSE ${PORT_NUMBER}
-CMD ["sh", "-c", "uv run socket_transmitter.py --port_number ${PORT_NUMBER} --pin_number ${TSMT_PIN_NUMBER}"]
+CMD ["sh", "-c", "uv run --no-sync rf-transmitter --port_number ${PORT_NUMBER} --pin_number ${TSMT_PIN_NUMBER}"]
