@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.0](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.4.0...v0.5.0) (2026-12-01)
+
+
+### Features
+
+* Add full HTTP Support for the Transmitter ([f1d2151](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/f1d2151a419787c853211c1f1f8f439ff22c8097))
+* add sigrok scanning script ([6c34069](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/6c34069298e845c9f650b33fd925e36d1ffb6ee3))
+
+
+### Bug Fixes
+
+* .gitignore not ignoring captures folder correctly ([54e46c4](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/54e46c4c69764008140c16412735d6e6f395def2))
+* Add Noise Filtering for the Scanner file ([2babd5a](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/2babd5ac0ae1bcc1607ebd9f9c8aeaafecd8350b))
+* **docs:** remove uncessary diagrams ([ac95e8f](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/ac95e8fcfcda7ee6c22749d47145e50c327cc83b))
+* use the correct amount of buttons and refactor the endpoints ([e0dc050](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/e0dc0507c6a8f80d8f2ca12d37964a5cf12f55ad))
+
 ## [0.4.0](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.3.1...v0.4.0) (2026-09-06)
 
 
