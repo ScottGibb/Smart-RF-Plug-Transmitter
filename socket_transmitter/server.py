@@ -25,9 +25,12 @@ log = logging.getLogger("server")
 
 
 def endpoint_path(plug_name, code):
-    """a1_on -> /plugs/<plug>/a1/on. Codes without a channel_button shape use the whole name."""
-    channel, _, button = code.rpartition("_")
-    parts = [channel, button] if channel and button else [code]
+    """Each part of the code name becomes a path segment: a_1_on -> /plugs/<plug>/A/1/On
+    (group A, channel 1, ON)."""
+    parts = [
+        part.upper() if len(part) == 1 else part.capitalize()
+        for part in code.split("_")
+    ]
     return "/".join(["/plugs", plug_name, *parts])
 
 
@@ -71,6 +74,15 @@ def create_app(plugs, transmitter, repeat=1):
     def list_plugs():
         """List every plug type and its endpoints."""
         return index
+
+    # Accept any capitalisation, so /plugs/easyoneasyoff/a1/on works as well as /plugs/EasyOnEasyOff/A1/On.
+    canonical = {path.lower(): path for paths in index.values() for path in paths}
+
+    @app.middleware("http")
+    async def ignore_case(request, call_next):
+        path = request.scope["path"]
+        request.scope["path"] = canonical.get(path.lower(), path)
+        return await call_next(request)
 
     return app
 

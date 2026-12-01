@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter
+from datetime import datetime
 from itertools import groupby
 from pathlib import Path
 from statistics import median
@@ -19,12 +20,16 @@ PLUG_CODES = Path(__file__).resolve().parent / "plug_codes"
 
 
 # The receivers used with this tool output random noise whenever no remote is
-# transmitting, so the line never idles cleanly. Each capture starts with a
-# short quiet period (before the button is pressed) that is used to measure
-# that noise. Real pulses are much longer than noise pulses, so anything
-# shorter than the longest noise pulse (plus a margin) is ignored.
-NOISE_WINDOW_S = 0.5  # start of each capture that is treated as noise only
-NOISE_MARGIN = 1.5  # real pulses must be this much longer than the longest noise pulse
+# transmitting, and that noise changes from capture to capture, so it cannot
+# be filtered out by pulse length. A remote's signal is different: it repeats
+# the same frame again and again with an identical idle gap between frames, at
+# a steady interval. The press is found by looking for that pattern.
+MIN_GAP_US = 1500  # shortest idle stretch that can be the gap between frames
+MAX_PERIOD_S = 0.25  # longest time between two frames
+MIN_GAPS = 5  # a real press repeats its gap at least this many times
+LENGTH_TOLERANCE = 0.03  # gaps must match in length to within this fraction
+PERIOD_TOLERANCE = 0.02  # and repeat at a steady interval to within this fraction
+FRAME_MATCH = 0.8  # this fraction of frames must contain the same number of pulses
 SYNC_GAP_FACTOR = 5  # an idle run this many times the typical one separates two frames
 
 
@@ -44,84 +49,85 @@ def read_runs(path):
     return runs
 
 
-def extract_press(runs, sample_rate, idle_high, min_pulse_us):
-    """Find the press in a noisy capture. Returns (pulses, noise_us, threshold_us)."""
+def find_repeating_gaps(candidates, sample_rate):
+    """Find the longest series of gaps that have the same length and repeat at
+    a steady interval. candidates is a list of (run index, start sample, length)."""
+    best = []
+    max_period = MAX_PERIOD_S * sample_rate
+    for a, (_, start_a, length_a) in enumerate(candidates):
+        for b in range(a + 1, len(candidates)):
+            start_b, length_b = candidates[b][1:]
+            period = start_b - start_a
+            if period > max_period:
+                break
+            if abs(length_b - length_a) > LENGTH_TOLERANCE * length_a:
+                continue
+            series = [candidates[a], candidates[b]]
+            for later in range(b + 1, len(candidates)):
+                _, start_c, length_c = candidates[later]
+                expected = series[-1][1] + period
+                if start_c > expected + PERIOD_TOLERANCE * period:
+                    break
+                if (
+                    abs(start_c - expected) <= PERIOD_TOLERANCE * period
+                    and abs(length_c - length_a) <= LENGTH_TOLERANCE * length_a
+                ):
+                    series.append(candidates[later])
+            if (
+                len(series) >= MIN_GAPS
+                and _frames_match(series)
+                and (
+                    not best
+                    or (series[-1][1] - series[0][1], len(series))
+                    > (best[-1][1] - best[0][1], len(best))
+                )
+            ):
+                best = series
+    return best
+
+
+def _frames_match(series):
+    """Real frames all contain the same number of pulses. Noise does not."""
+    sizes = Counter(later[0] - earlier[0] for earlier, later in zip(series, series[1:]))
+    return sizes.most_common(1)[0][1] >= FRAME_MATCH * (len(series) - 1)
+
+
+def extract_press(runs, sample_rate, idle_high):
+    """Find the press in a noisy capture. Returns (pulses, frames, period_ms)."""
     if len(runs) < 2:
         raise ValueError(
             "the line never changed, so no signal reached the analyser. "
             "Check the receiver power, the DATA wire to D0 and that the remote is in range"
         )
 
-    # Measure the noise: the longest pulse seen before the button is pressed.
-    window = NOISE_WINDOW_S * sample_rate
-    position = noise = 0
-    for _, length in runs:
+    min_gap = MIN_GAP_US * sample_rate / 1_000_000
+    candidates, position = [], 0
+    for index, (high, length) in enumerate(runs):
+        if high == idle_high and length >= min_gap:
+            candidates.append((index, position, length))
         position += length
-        if position > window:
-            break
-        noise = max(noise, length)
-    if min_pulse_us is None:
-        threshold = noise * NOISE_MARGIN
-    else:
-        threshold = min_pulse_us * sample_rate / 1_000_000
-    to_us = 1_000_000 / sample_rate
-
-    # The press is the longest unbroken stretch of pulses above the threshold.
-    chains, current = [], []
-    for run in runs:
-        if run[1] >= threshold:
-            current.append(run)
-        elif current:
-            chains.append(current)
-            current = []
-    if current:
-        chains.append(current)
-    if not chains:
+    series = find_repeating_gaps(candidates, sample_rate)
+    if not series:
         raise ValueError(
-            f"no pulses longer than {threshold * to_us:.0f} µs found, "
-            "so the remote was not heard. Press the button when prompted"
-        )
-    chains.sort(key=len, reverse=True)
-    press = chains[0]
-    if len(chains) > 1 and len(chains[1]) >= max(10, len(press) // 10):
-        raise ValueError(
-            f"the signal is split into pieces ({len(press)} and {len(chains[1])} pulses), "
-            "so noise may be getting into the press. Try again closer to the receiver"
+            "no repeating signal found in the capture. Press and hold the button "
+            "when prompted, close to the receiver"
         )
 
-    # The receiver needs a few ms to lock on, so the first frame is usually
-    # cut short. Drop it if a gap between frames shows where it ends.
-    idle_runs = [length for high, length in press if high == idle_high]
-    typical = median(idle_runs) if idle_runs else 0
-    for index, (high, length) in enumerate(press):
-        if high == idle_high and typical and length >= SYNC_GAP_FACTOR * typical:
-            if len(press) - index - 1 >= 2:
-                press = press[index + 1 :]
-            break
-
-    start, end = 0, len(press)
-    while start < end and press[start][0] == idle_high:
-        start += 1
-    while end > start and press[end - 1][0] == idle_high:
-        end -= 1
-    press = press[start:end]
-    if len(press) < 2:
-        raise ValueError("no complete press found in the capture")
-
+    # Keep the complete frames between the first and last gap. Anything before
+    # or after is noise, or a frame cut short while the receiver locked on.
+    press = runs[series[0][0] + 1 : series[-1][0]]
     pulses = [
         (high, (length * 1_000_000_000 + sample_rate // 2) // sample_rate)
         for high, length in press
     ]
-    return pulses, noise * to_us, threshold * to_us
+    frames = len(series) - 1
+    period_ms = (series[-1][1] - series[0][1]) / frames * 1000 / sample_rate
+    return pulses, frames, period_ms
 
 
-def read_pulses(path, sample_rate, idle_high, min_pulse_us=None):
-    pulses, noise_us, threshold_us = extract_press(
-        read_runs(path), sample_rate, idle_high, min_pulse_us
-    )
-    print(
-        f"Noise pulses up to {noise_us:.0f} µs, ignoring anything under {threshold_us:.0f} µs."
-    )
+def read_pulses(path, sample_rate, idle_high):
+    pulses, frames, period_ms = extract_press(read_runs(path), sample_rate, idle_high)
+    print(f"Found {frames} frames repeating every {period_ms:.1f} ms.")
     return pulses
 
 
@@ -246,8 +252,10 @@ def label(prompt, default):
 
 
 def capture(args, name, directory):
-    session = directory / f"{name}.sr"
-    samples = directory / f"{name}.csv"
+    # The time is part of every file name, so a redo or a failed attempt never overwrites an earlier one.
+    stamped = f"{name}_{datetime.now():%H-%M-%S}"
+    session = directory / f"{stamped}.sr"
+    samples = directory / f"{stamped}.csv"
     duration = math.ceil((args.hold + 2.5) * 1000)
     command = [
         "sigrok-cli",
@@ -297,12 +305,10 @@ def capture(args, name, directory):
     )
 
     try:
-        return read_pulses(
-            samples, args.sample_rate, args.idle == "high", args.min_pulse_us
-        )
+        return read_pulses(samples, args.sample_rate, args.idle == "high")
     except ValueError as error:
         # Keep the raw capture so it can be opened in PulseView.
-        kept = directory.parent / f"failed_{name}"
+        kept = directory.parent / f"failed_{stamped}"
         kept.mkdir(exist_ok=True)
         for path in (session, samples):
             shutil.copy(path, kept / path.name)
@@ -324,20 +330,12 @@ def run():
     parser.add_argument("--sample-rate", type=int, default=1_000_000, metavar="HZ")
     parser.add_argument("--hold", type=float, default=3.0, metavar="SECONDS")
     parser.add_argument("--idle", choices=("low", "high"), default="low")
-    parser.add_argument(
-        "--min-pulse-us",
-        type=float,
-        metavar="US",
-        help="ignore pulses shorter than this instead of measuring the noise automatically",
-    )
     args = parser.parse_args()
 
     if args.sample_rate <= 0 or not 0 < args.hold <= 30:
         parser.error(
             "use a positive sample rate and a hold time between 0 and 30 seconds"
         )
-    if args.min_pulse_us is not None and args.min_pulse_us <= 0:
-        parser.error("--min-pulse-us must be positive")
     if not shutil.which("sigrok-cli"):
         parser.error("sigrok-cli is missing. On macOS, run brew install sigrok-cli.")
     try:
@@ -353,29 +351,45 @@ def run():
         )
 
     remote = label("Plug type", "EasyOnEasyOff")
-    button_count = count("Buttons per remote channel", 2)
-    channel_count = count("Remote channels", 5)
+    channel_count = count("Channels", 5)
+    group_count = count(
+        "Button groups on the remote (each has its own ON/OFF buttons)", 4
+    )
+    button_count = count("Buttons per group", 2)
+    channels = [
+        label(f"Channel {index}", str(index)) for index in range(1, channel_count + 1)
+    ]
+    groups = [
+        label(f"Group {index}", chr(64 + index) if index <= 26 else f"G{index}")
+        for index in range(1, group_count + 1)
+    ]
     buttons = [
         label(f"Button {index}", {1: "ON", 2: "OFF"}.get(index, f"B{index}"))
         for index in range(1, button_count + 1)
     ]
-    channels = [
-        label(f"Channel {index}", f"A{index}") for index in range(1, channel_count + 1)
-    ]
+    # Channel is the outer loop, so the channel only has to be switched once per set of buttons.
+    # A code is named <group>_<channel>_<button>, for example group A, channel 1, ON -> a_1_on.
     plan = [
-        (f"{channel} {button}", f"{slug(channel)}_{slug(button)}")
+        (
+            f"{group}{channel} {button} (group {group}, channel {channel})",
+            f"{slug(group)}_{slug(channel)}_{slug(button)}",
+        )
         for channel in channels
+        for group in groups
         for button in buttons
     ]
     if len({name for _, name in plan}) != len(plan):
-        parser.error("channel and button labels must produce distinct capture names.")
+        parser.error(
+            "channel, group and button labels must produce distinct capture names."
+        )
 
     output = output_path(remote)
     if output.exists():
         parser.error(f"{output} already exists. Choose a new plug type name.")
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    directory = Path(tempfile.mkdtemp(prefix=f"{slug(remote)}_", dir=args.output_dir))
+    directory = args.output_dir / f"{output.stem}_{datetime.now():%Y-%m-%d_%H-%M-%S}"
+    directory.mkdir()
     print(f"Saving {len(plan)} button captures to {directory}")
     captures = []
     timings = {}
@@ -402,13 +416,17 @@ def run():
                     f"Capture failed for {prompt}: {error}\nTry again after checking the signal."
                 )
                 continue
-            captures.append((name, pulses))
             duration_ms = sum(duration for _, duration in pulses) / 1_000_000
-            print(f"Saved {prompt} ({len(pulses)} pulses, {duration_ms:.3f} ms).")
+            print(f"Captured {prompt} ({len(pulses)} pulses, {duration_ms:.3f} ms).")
             timing = describe_timing(pulses, args.idle == "high")
             if timing:
-                timings[name] = timing
                 print(format_timing(timing))
+            if input("Enter to keep it, or r to redo it: ").strip().lower() == "r":
+                continue
+            captures.append((name, pulses))
+            if timing:
+                timings[name] = timing
+            print(f"Saved {prompt}.")
             break
 
     write_yaml(output, captures, args.idle == "high", timings)
