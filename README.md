@@ -2,7 +2,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0) [![MegaLinter](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/actions/workflows/mega-linter.yaml/badge.svg)](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/actions/workflows/mega-linter.yaml)
 
-![Languages and Tools](docs/languages_and_tools.drawio.svg)
+![Languages and Tools](docs/languages-and-tools.drawio.svg)
 
 ## Summary
 
@@ -17,7 +17,7 @@ their old RF plugs as new smart plugs. Preventing e-waste and saving money. To d
 
 The system works using a Raspberry Pi as the central control system, which is running both Node-RED and the SocketTransmitter python script. These are running in their own docker container to allow for better modularisation.
 
-![System Architecture](docs/architecture.drawio.svg)
+![System Architecture](docs/system-architecture.drawio.svg)
 
 The Alexa devices are connected over the network using any IP link. Everything should work as long as the devices are on the same network as the Raspberry Pi running Node-RED.
 

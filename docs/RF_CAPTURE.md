@@ -14,7 +14,7 @@ To scan the frequency that the plug uses, five bits of equipment are needed:
 
 The diagram below describes visually how the monitoring system should be set up:
 
-![Scanning System Diagram](./scanning_architecture.drawio.svg)
+![Scanning System Diagram](./rf-scanning-architecture.drawio.svg)
 
 ## Capturing
 
