@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.5.0](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+
+### Features
+
+* Add full HTTP Support for the Transmitter ([f1d2151](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/f1d2151a419787c853211c1f1f8f439ff22c8097))
+* add sigrok scanning script ([6c34069](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/6c34069298e845c9f650b33fd925e36d1ffb6ee3))
+* **api:** expose RF commands by plug address and state ([ea21b12](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/ea21b12d325f323446527bdb98c75b00e93b631f))
+* **capture:** record and store binary DIP switch patterns ([7542d86](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/7542d86862b30e1c2f8d62ba71d4104831d40ef7))
+* **mqtt:** discover RF plug controls in Home Assistant ([23918bb](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/23918bbc25c9fcf6414676cb3a9d4b939dbb19e6))
+* **node-red:** wire plug controls to the HTTP API ([9ecb285](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/9ecb2850e9ffeb11242e03db350989e459a02365))
+* **rf:** support the FT232H USB transmitter ([b131985](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/b13198574da2219668205878392b0f663e2d6bdc))
+
+
+### Bug Fixes
+
+* .gitignore not ignoring captures folder correctly ([54e46c4](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/54e46c4c69764008140c16412735d6e6f395def2))
+* Add Noise Filtering for the Scanner file ([2babd5a](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/2babd5ac0ae1bcc1607ebd9f9c8aeaafecd8350b))
+* **docs:** refresh Draw.io diagram URLs on GitHub ([7b49a84](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/7b49a842a15ed0e1fcb9e8f33e80cbc9e0037070))
+* **docs:** remove uncessary diagrams ([ac95e8f](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/ac95e8fcfcda7ee6c22749d47145e50c327cc83b))
+* **docs:** render editable Draw.io SVGs in Markdown ([99468ee](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/99468ee916c3003c0d188e00e9642206c50d7df8))
+* **release:** sync Python project and lockfile versions ([3c4b4a2](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/3c4b4a2ecd29f660500eddc6f66e7b4a374e2a25))
+* use the correct amount of buttons and refactor the endpoints ([e0dc050](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/e0dc0507c6a8f80d8f2ca12d37964a5cf12f55ad))
+
+
+### Documentation
+
+* add Python API examples and Pi deployment instructions ([9fdde89](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/9fdde89464a26daebf7634c994a06ba1e42fdbe9))
+
 ## [0.4.0](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.3.1...v0.4.0) (2026-09-06)
 
 
