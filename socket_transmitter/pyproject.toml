@@ -11,6 +11,9 @@ dependencies = [
     "rpi.gpio>=0.7.1; sys_platform == 'linux'",
 ]
 
+[project.optional-dependencies]
+ft232h = ["pyftdi>=0.57"]
+
 [project.scripts]
 rf-capture = "rf_capture:main"
 rf-transmitter = "main:main"

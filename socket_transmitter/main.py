@@ -8,7 +8,7 @@ import uvicorn
 
 from HTTP.http import create_app
 from plug_loader import load_plugs
-from rf_transmitter import DryRunTransmitter, RfTransmitter
+from rf_transmitter import DryRunTransmitter, Ft232hTransmitter, RfTransmitter
 
 DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 60000
@@ -47,10 +47,22 @@ def main():
         default=1,
         help="times to play each recorded sequence per request (default: 1)",
     )
-    parser.add_argument(
+    backend = parser.add_mutually_exclusive_group()
+    backend.add_argument(
         "--dry-run",
         action="store_true",
         help="log transmissions instead of driving GPIO (for testing off the Pi)",
+    )
+    backend.add_argument(
+        "--ft232h", action="store_true", help="transmit using the FT232H breakout"
+    )
+    parser.add_argument(
+        "--ftdi-url", default="ftdi://ftdi:232h/1",
+        help="FTDI device URL for --ft232h (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--ftdi-pin", type=int, choices=(1, 7), default=1,
+        help="FT232H DATA pin, D1 or D7 (default: D1)",
     )
     args = parser.parse_args()
     if args.repeat < 1:
@@ -71,6 +83,11 @@ def main():
 
     if args.dry_run:
         transmitter = DryRunTransmitter()
+    elif args.ft232h:
+        try:
+            transmitter = Ft232hTransmitter(args.ftdi_url, args.ftdi_pin)
+        except RuntimeError as error:
+            parser.error(str(error))
     else:
         transmitter = RfTransmitter(args.pin_number)
 
