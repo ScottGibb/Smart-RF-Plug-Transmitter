@@ -22,23 +22,33 @@ class PlugEndpoint:
         self.repeat = repeat
         self.commands = {}
         self._status = PlugStatus()
+        self.on_state_change = None
         self._lock = Lock()
 
     def get_state(self) -> PlugStatus:
         with self._lock:
             return self._status
 
+    def report_state(self, callback):
+        with self._lock:
+            callback(self._status.maybe_state)
+
     def set_state(self, request: SetState) -> PlugStatus:
-        pulses = self.commands.get(request.state)
+        return self.send_state(request.state)
+
+    def send_state(self, state: State) -> PlugStatus:
+        pulses = self.commands.get(state)
         if pulses is None:
-            raise HTTPException(422, f"No {request.state} code captured for this plug")
+            raise HTTPException(422, f"No {state} code captured for this plug")
 
         with self._lock:
-            log.info("Transmitting %s to %s", request.state, self.path)
+            log.info("Transmitting %s to %s", state, self.path)
             self.transmitter.transmit(pulses, self.plug.idle_high, self.repeat)
             self._status = PlugStatus(
-                maybe_state=request.state, last_modified=datetime.now(UTC)
+                maybe_state=state, last_modified=datetime.now(UTC)
             )
+            if self.on_state_change is not None:
+                self.on_state_change(state)
             return self._status
 
 

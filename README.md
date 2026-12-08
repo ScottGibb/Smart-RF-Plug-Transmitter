@@ -82,6 +82,15 @@ uv run socket_transmitter/examples/post.py off  # Turn the test plug off
 The examples default to `/plugs/EasyOnEasyOff/C/10000` on localhost port 60000.
 Set `RF_BASE_URL` or `RF_PLUG_PATH` to target a different server or plug.
 
+## Home Assistant MQTT
+
+Set `MQTT_HOST` to the broker used by Home Assistant. Plug addresses with both
+On and Off captures appear automatically as switches.
+
+`MQTT_PORT` defaults to `1883`. Set `MQTT_USERNAME` and `MQTT_PASSWORD` if needed,
+`MQTT_DISCOVERY_PREFIX` if Home Assistant uses a custom prefix, or
+`MQTT_TOPIC_PREFIX` to distinguish multiple transmitters.
+
 ## Install a release on a 64-bit Raspberry Pi 4
 
 Download `rf-transmitter-linux-arm64.tar` from [GitHub Releases](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/releases)

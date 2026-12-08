@@ -4,6 +4,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from MQTT.bridge import MqttBridge
+from MQTT.config import MqttConfig
 from rf_transmitter import Transmitter
 
 from .endpoints import register_endpoints
@@ -12,10 +14,19 @@ from .endpoints import register_endpoints
 def create_app(plugs, transmitter: Transmitter, repeat=1):
     @asynccontextmanager
     async def lifespan(_app):
+        mqtt = None
         try:
+            config = MqttConfig.from_env()
+            if config:
+                mqtt = MqttBridge(endpoints, config)
+                mqtt.start()
             yield
         finally:
-            transmitter.close()
+            try:
+                if mqtt:
+                    mqtt.close()
+            finally:
+                transmitter.close()
 
     app = FastAPI(title="RF Plug Transmitter", lifespan=lifespan)
     endpoints = register_endpoints(app, plugs, transmitter, repeat)

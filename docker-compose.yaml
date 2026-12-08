@@ -11,6 +11,12 @@ services:
       - TZ=Europe/London
       - TSMT_PIN_NUMBER=13
       - PORT_NUMBER=60000
+      - MQTT_HOST
+      - MQTT_PORT
+      - MQTT_USERNAME
+      - MQTT_PASSWORD
+      - MQTT_TOPIC_PREFIX
+      - MQTT_DISCOVERY_PREFIX
     #    devices:
     #      - "/dev/gpiomem:/dev/gpiomem"
     ports:
