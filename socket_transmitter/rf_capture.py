@@ -233,14 +233,14 @@ def slug(label):
     return re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
 
 
-def count(prompt, default):
+def count(prompt, default, minimum=1, maximum=100):
     while True:
         answer = input(f"{prompt} [{default}]: ").strip()
         if not answer:
             return default
-        if answer.isascii() and answer.isdecimal() and 0 < int(answer) <= 100:
+        if answer.isascii() and answer.isdecimal() and minimum <= int(answer) <= maximum:
             return int(answer)
-        print("Enter a whole number between 1 and 100.")
+        print(f"Enter a whole number between {minimum} and {maximum}.")
 
 
 def label(prompt, default):
@@ -249,6 +249,29 @@ def label(prompt, default):
         if slug(answer):
             return answer
         print("Include at least one ASCII letter or digit.")
+
+
+def channel_labels(remote):
+    default_width = 5 if output_path(remote).stem.lower() == "easyoneasyoff" else 0
+    width = count("DIP switches on the handset (0 for labelled channels)", default_width, minimum=0)
+    if not width:
+        total = count("Channels", 5)
+        return [label(f"Channel {i}", str(i)) for i in range(1, total + 1)]
+
+    total = count("How many DIP settings will you capture?", min(width, 5), maximum=min(100, 2**width))
+    settings = []
+    for index in range(total):
+        default = ("0" * index + "1" + "0" * (width - index - 1)) if index < width else ""
+        hint = f" [{default}]" if default else ""
+        while True:
+            pattern = input(
+                f"DIP code {index + 1} in switch order 1–{width} (1 = ON){hint}: "
+            ).strip() or default
+            if len(pattern) == width and set(pattern) <= {"0", "1"} and pattern not in settings:
+                settings.append(pattern)
+                break
+            print(f"Enter a unique {width}-digit binary code.")
+    return settings
 
 
 def capture(args, name, directory):
@@ -351,14 +374,11 @@ def run():
         )
 
     remote = label("Plug type", "EasyOnEasyOff")
-    channel_count = count("Channels", 5)
+    channels = channel_labels(remote)
     group_count = count(
         "Button groups on the remote (each has its own ON/OFF buttons)", 4
     )
     button_count = count("Buttons per group", 2)
-    channels = [
-        label(f"Channel {index}", str(index)) for index in range(1, channel_count + 1)
-    ]
     groups = [
         label(f"Group {index}", chr(64 + index) if index <= 26 else f"G{index}")
         for index in range(1, group_count + 1)
@@ -368,10 +388,9 @@ def run():
         for index in range(1, button_count + 1)
     ]
     # Channel is the outer loop, so the channel only has to be switched once per set of buttons.
-    # A code is named <group>_<channel>_<button>, for example group A, channel 1, ON -> a_1_on.
     plan = [
         (
-            f"{group}{channel} {button} (group {group}, channel {channel})",
+            f"{group}/{channel} {button}",
             f"{slug(group)}_{slug(channel)}_{slug(button)}",
         )
         for channel in channels

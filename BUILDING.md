@@ -5,7 +5,7 @@ As discussed in the README.md, the system uses Docker to containerise the critic
 
 ## Capturing RF remote timings
 
-Follow the [RF capture guide](docs/RF_CAPTURE.md) to record a remote and generate a Python timing module in `plug_codes`.
+Follow the [RF capture guide](docs/RF_CAPTURE.md) to record a remote and generate a YAML timing file in `plug_codes`.
 
 ## Setting Up the RF Transmitter Docker Container
 
