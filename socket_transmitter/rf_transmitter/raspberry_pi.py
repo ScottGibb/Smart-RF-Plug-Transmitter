@@ -1,13 +1,12 @@
-"""Replay recorded pulse sequences on a GPIO pin."""
+"""Replay captured pulses on Raspberry Pi GPIO."""
 
 import logging
 import threading
 import time
 
-log = logging.getLogger("rf_transmitter")
+from .base import REPEAT_GAP_NS, Transmitter
 
-# Idle time between repeats of a sequence (same as the old RETRY_TIME of 1 ms).
-REPEAT_GAP_NS = 1_000_000
+log = logging.getLogger("rf_transmitter")
 
 
 def _precise_sleep_ns(duration_ns):
@@ -17,7 +16,7 @@ def _precise_sleep_ns(duration_ns):
         pass
 
 
-class RfTransmitter:
+class RfTransmitter(Transmitter):
     """Drives an RF transmitter module connected to a GPIO pin (BOARD numbering)."""
 
     def __init__(self, pin):
@@ -46,16 +45,3 @@ class RfTransmitter:
 
     def close(self):
         self._gpio.cleanup(self._pin)
-
-
-class DryRunTransmitter:
-    """Same interface as RfTransmitter, but only logs. For testing off the Pi."""
-
-    def transmit(self, pulses, idle_high, repeat=1):
-        total_ms = sum(duration for _, duration in pulses) / 1_000_000
-        log.info(
-            "DRY RUN: %d pulses x%d (%.3f ms per repeat)", len(pulses), repeat, total_ms
-        )
-
-    def close(self):
-        pass

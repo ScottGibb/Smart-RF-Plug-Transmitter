@@ -20,8 +20,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-py-modules = ["rf_capture", "plug_loader", "rf_transmitter", "server"]
-packages = ["plug_codes"]
+py-modules = ["rf_capture", "plug_loader", "server"]
+packages = ["plug_codes", "rf_transmitter"]
 
 [tool.setuptools.package-data]
 plug_codes = ["*.yaml"]
