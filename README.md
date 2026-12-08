@@ -82,6 +82,21 @@ uv run socket_transmitter/examples/post.py off  # Turn the test plug off
 The examples default to `/plugs/EasyOnEasyOff/C/10000` on localhost port 60000.
 Set `RF_BASE_URL` or `RF_PLUG_PATH` to target a different server or plug.
 
+## Install a release on a 64-bit Raspberry Pi 4
+
+Download `rf-transmitter-linux-arm64.tar` from [GitHub Releases](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/releases)
+and copy it to the Pi. Confirm `uname -m` prints `aarch64`. Replace `vX.Y.Z`
+with the tag of the downloaded release. Stop any previous transmitter using
+port 60000 before starting the container.
+
+```sh
+docker image load -i rf-transmitter-linux-arm64.tar
+docker run -d --name smart-rf-transmitter --restart unless-stopped --privileged \
+  -e TSMT_PIN_NUMBER=13 -p 60000:60000 rf-transmitter:vX.Y.Z
+```
+
+Set `TSMT_PIN_NUMBER` to the physical header pin connected to DATA.
+
 ## Build on a Mac and run on a Raspberry Pi
 
 Start Docker Desktop on the Mac. On the Pi, run `uname -m` to check the

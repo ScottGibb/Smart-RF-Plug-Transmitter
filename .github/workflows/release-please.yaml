@@ -26,13 +26,26 @@ jobs:
   build-and-upload:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/arm/v7
+            runner: ubuntu-latest
+            cache: armv7
+            asset: rf-transmitter.tar
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            cache: arm64
+            asset: rf-transmitter-linux-arm64.tar
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
       - name: Set up QEMU
+        if: matrix.platform == 'linux/arm/v7'
         uses: docker/setup-qemu-action@v4
         with:
           platforms: arm
@@ -40,20 +53,22 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Build image (arm/v7) and export as tar
+      - name: Build image and export as tar
         uses: docker/build-push-action@v7
         with:
           context: ./socket_transmitter
-          platforms: linux/arm/v7
+          platforms: ${{ matrix.platform }}
           tags: rf-transmitter:${{ needs.release-please.outputs.tag_name }}
-          outputs: type=docker,dest=/tmp/rf-transmitter.tar
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          outputs: type=docker,dest=/tmp/${{ matrix.asset }}
+          cache-from: type=gha,scope=${{ matrix.cache }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.cache }}
 
       - name: Attach tar to the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.MY_RELEASE_PLEASE_TOKEN }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+          RELEASE_ASSET: ${{ matrix.asset }}
         run: |
-          gh release upload ${{ needs.release-please.outputs.tag_name }} \
-            /tmp/rf-transmitter.tar \
+          gh release upload "$RELEASE_TAG" \
+            "/tmp/$RELEASE_ASSET" \
             --clobber
