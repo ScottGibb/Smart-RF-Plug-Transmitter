@@ -22,16 +22,18 @@ The system works using a Raspberry Pi as the central control system, which is ru
 The Alexa devices are connected over the network using any IP link. Everything should work as long as the devices are on the same network as the Raspberry Pi running Node-RED.
 
 - The Raspberry Pi is then connected to the 433MHz Transmitter module via the 5V, GND and Transmit pins.
-- The flows attached to this repo are then used to communicate with the SocketTransmitter via TCP. This then sends the - required bitstream signal to the script running inside Docker. Which then turns the plugs on and off through the 433MHz Transmitter.
+- Node-RED can send HTTP requests to the transmitter. The transmitter uses captured timings to send the selected command over 433 MHz.
 - The system is built such that when the SocketTransmitter container is up and running, it never needs to be taken down.
 
 ## Node-RED Flows
 
-The general flow used for Node-RED is shown below:
+Import [the RF Plugs flow](Node-Red/flows.json) into Node-RED. The HTTP Request nodes
+use the transmitter at `http://192.168.0.68:60000`. Adjust their URLs if your
+transmitter uses a different address.
 
-![Node Red Flow](docs/node_red_flow.png)
-
-Each Plug is set up as an Alexa-Home Node which then has two functions, turnOn and turnOff requests, which then feed into the function blocks triggering the TCP socket call to turn on and off the plugs.
+Living Room TV controls `A/10000`, Desk controls both `B/10000` and `C/10000`,
+and Bedroom TV controls `D/10000`. The remaining plug requests, plug list, and version
+requests are available on the canvas for future wiring.
 
 ## Parts
 
@@ -45,11 +47,74 @@ The parts required for the project are listed below:
 
 ## Capturing RF Remote Timings
 
-Use the [RF capture guide](docs/RF_CAPTURE.md) to record buttons with sigrok and generate a Python timing module in `plug_codes`.
+Use the [RF capture guide](docs/RF_CAPTURE.md) to record buttons with sigrok and generate a YAML timing file in `plug_codes`.
 
 ```sh
 uv run --project socket_transmitter rf-capture
 ```
+
+## Try it on a Mac with an FT232H
+
+For D7 wiring, connect **D7 / ADBUS7** on the FT232H to **DATA** on the 433 MHz transmitter
+module, and connect their grounds. Power the RF module at its rated voltage
+and check that its DATA input accepts 3.3 V logic. Leave **D0 / SCK** disconnected
+from the RF module. The FT232H uses a 100 kHz clock for pulse timing (10 µs steps).
+[PyFtdi MPSSE documentation](https://eblot.github.io/pyftdi/api/ftdi.html)
+
+```sh
+brew install libusb
+uv run --project socket_transmitter --extra ft232h rf-transmitter --ft232h --ftdi-pin 7 -ip 127.0.0.1
+```
+
+For existing D1 wiring, use `--ftdi-pin 1` (the default).
+Use `--ftdi-url` to select a particular device if multiple FTDI breakouts are
+connected. For a software-only run, start `uv run --project socket_transmitter
+rf-transmitter --dry-run -ip 127.0.0.1`. The default backend is Raspberry Pi GPIO.
+
+From another terminal at the repository root:
+
+```sh
+uv run socket_transmitter/examples/get.py       # List plugs, read one plug, and show the version
+uv run socket_transmitter/examples/post.py on   # Turn the test plug on
+uv run socket_transmitter/examples/post.py off  # Turn the test plug off
+```
+
+The examples default to `/plugs/EasyOnEasyOff/C/10000` on localhost port 60000.
+Set `RF_BASE_URL` or `RF_PLUG_PATH` to target a different server or plug.
+
+## Build on a Mac and run on a Raspberry Pi
+
+Start Docker Desktop on the Mac. On the Pi, run `uname -m` to check the
+architecture. These commands target a 64-bit Pi running `aarch64`. Replace
+`your-user@192.168.0.68` with your Pi’s SSH login.
+
+On the Mac, from the repository root:
+
+```sh
+docker buildx build --platform linux/arm64 --load -t smart-rf-transmitter:local ./socket_transmitter
+docker image save -o /tmp/smart-rf-transmitter-arm64.tar smart-rf-transmitter:local
+scp /tmp/smart-rf-transmitter-arm64.tar your-user@192.168.0.68:~/
+```
+
+On the Pi, load and start the image. If a transmitter already uses port
+`60000`, stop it through its existing Docker or Compose setup before starting
+the new container. Set `TSMT_PIN_NUMBER` to the physical header pin wired to
+the transmitter’s DATA input. The example uses pin 13, as in the Compose file.
+
+```sh
+docker image load -i ~/smart-rf-transmitter-arm64.tar
+docker run -d --name smart-rf-transmitter --restart unless-stopped --privileged \
+  -e TSMT_PIN_NUMBER=13 -p 60000:60000 smart-rf-transmitter:local
+curl --fail http://127.0.0.1:60000/plugs
+```
+
+The image includes the YAML plug codes from the Mac checkout. For a subsequent
+update, stop and remove the previous container before running the new image
+with the same name. Once `GET /plugs` responds, the HTTP flow can use the Pi’s
+address on port `60000`.
+
+[Docker multi-platform builds](https://docs.docker.com/build/building/multi-platform/) ·
+[Docker image load](https://docs.docker.com/reference/cli/docker/image/load/)
 
 ## Software Requirements
 
