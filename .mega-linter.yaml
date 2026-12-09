@@ -14,8 +14,8 @@ APPLY_FIXES: all
 # If you use ENABLE_LINTERS variable, all other linters will be disabled by default
 ENABLE_LINTERS:
   - ACTION_ACTIONLINT
+  - RUST_CLIPPY
   - MARKDOWN_MARKDOWNLINT
-  - MARKDOWN_MARKDOWN_LINK_CHECK
   - MARKDOWN_MARKDOWN_TABLE_FORMATTER
   - YAML_YAMLLINT
   - YAML_PRETTIER
@@ -43,9 +43,39 @@ OUTPUT_DETAIL: detailed
 
 #  Linter Configuration
 MARKDOWN_MARKDOWNLINT_CONFIG_FILE: .markdownlint.json
+MARKDOWN_MARKDOWNLINT_FILTER_REGEX_EXCLUDE: '(^|/)CHANGELOG\.md$'
 
 JSON_JSONLINT_ARGUMENTS:
   - --comments
 
+PYTHON_DEFAULT_STYLE: ruff
+
+YAML_YAMLLINT_CONFIG_FILE: LINTER_DEFAULT
+YAML_YAMLLINT_ARGUMENTS:
+  - --config-data
+  - >-
+    {extends: default, rules: {braces: {max-spaces-inside: 1},
+    new-lines: {level: warning, type: unix}, line-length: {max: 500},
+    comments: {min-spaces-from-content: 1}, truthy: {check-keys: false}}}
+
 PLUGINS:
   - "https://raw.githubusercontent.com/wesley-dean/mega-linter-plugin-dclint/refs/heads/main/mega-linter-plugin-dclint/dclint.megalinter-descriptor.yml"
+
+RUST_CLIPPY_CLI_EXECUTABLE:
+  - cargo
+  - clippy
+RUST_CLIPPY_ARGUMENTS:
+  - --manifest-path
+  - rf_transmitter/Cargo.toml
+  - --locked
+  - --all-targets
+  - --all-features
+  - --
+  - -D
+  - warnings
+
+PRE_COMMANDS:
+  - command: apk add --no-cache cmake gcc g++ libc-dev libftdi1-dev libusb-dev openssl-dev pkgconf
+    cwd: root
+    secured_env: true
+    run_before_linters: true

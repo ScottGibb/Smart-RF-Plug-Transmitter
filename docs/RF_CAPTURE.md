@@ -29,14 +29,14 @@ uv run --locked --project rf_scanner rf-capture
 
 Suppose you want to record A–D ON/OFF with all five switches ON. Answer the setup prompts in this order.
 
-| Scanner prompt | Answer for this session |
-| --- | --- |
-| Plug type | Enter `EasyOnEasyOffTest` to create a fresh YAML file. The repository already contains `EasyOnEasyOff.yaml`, and the scanner requires a new filename. |
-| DIP switches on the handset | Enter `5`, the number of physical switches. For a handset with labelled channels, enter `0` and follow the channel prompts. |
-| How many DIP settings will you capture? | Enter **`1`**. The switches will stay in one arrangement for all eight button presses. |
-| DIP code 1 in switch order 1–5 | Enter **`11111`**. Each digit is one switch, with `1` for ON. Keep leading zeros when entering a pattern such as `01000`. |
-| Button groups, then buttons per group | Accept `4` groups and `2` buttons per group. |
-| Group names, then button names | Press Enter at each prompt to accept A, B, C, D, then ON and OFF. |
+| Scanner prompt                          | Answer for this session                                                                                                                               |
+|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Plug type                               | Enter `EasyOnEasyOffTest` to create a fresh YAML file. The repository already contains `EasyOnEasyOff.yaml`, and the scanner requires a new filename. |
+| DIP switches on the handset             | Enter `5`, the number of physical switches. For a handset with labelled channels, enter `0` and follow the channel prompts.                           |
+| How many DIP settings will you capture? | Enter **`1`**. The switches will stay in one arrangement for all eight button presses.                                                                |
+| DIP code 1 in switch order 1–5          | Enter **`11111`**. Each digit is one switch, with `1` for ON. Keep leading zeros when entering a pattern such as `01000`.                             |
+| Button groups, then buttons per group   | Accept `4` groups and `2` buttons per group.                                                                                                          |
+| Group names, then button names          | Press Enter at each prompt to accept A, B, C, D, then ON and OFF.                                                                                     |
 
 If you plan to capture **two arrangements**, such as `10000` followed by `01000`, enter **`2`** at the settings prompt and supply both codes. With the same four button pairs, the scanner will prompt for eight presses per arrangement, 16 in total.
 

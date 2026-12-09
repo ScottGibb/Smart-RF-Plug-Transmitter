@@ -1,6 +1,7 @@
 # Converting Old RF Plugs to Smart Plugs with Node-RED and Docker
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0) [![MegaLinter](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/actions/workflows/mega-linter.yaml/badge.svg)](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/actions/workflows/mega-linter.yaml)
+[![Continuous Build](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/actions/workflows/continuous-build.yaml/badge.svg)](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/actions/workflows/continuous-build.yaml)
 
 ![Languages and Tools](docs/languages-and-tools.drawio.svg)
 

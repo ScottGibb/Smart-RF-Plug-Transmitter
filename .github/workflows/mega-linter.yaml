@@ -67,7 +67,7 @@ jobs:
 
         # You can override MegaLinter flavor used to have faster performances
         # More info at https://megalinter.io/latest/flavors/
-        uses: oxsecurity/megalinter/flavors/python@v10
+        uses: oxsecurity/megalinter@v10
 
         id: ml
 
@@ -158,3 +158,17 @@ jobs:
             echo "A PR with formatting fixes has been created. Please merge it before proceeding."
             exit 1
           fi
+
+  cargo_fmt:
+    name: Cargo Formatter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.97.1
+          components: rustfmt
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path rf_transmitter/Cargo.toml -- --check
