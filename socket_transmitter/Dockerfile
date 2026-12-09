@@ -20,8 +20,7 @@ RUN uv sync --locked --no-install-project
 COPY . .
 RUN uv sync --locked
 
-ENV TSMT_PIN_NUMBER=11
-ENV PORT_NUMBER=60000
+ENV TSMT_PIN_NUMBER=13
 
-EXPOSE ${PORT_NUMBER}
-CMD ["sh", "-c", "uv run --no-sync rf-transmitter --port_number ${PORT_NUMBER} --pin_number ${TSMT_PIN_NUMBER}"]
+EXPOSE 60000
+CMD ["/app/.venv/bin/rf-transmitter"]

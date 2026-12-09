@@ -5,14 +5,13 @@ import logging
 from pathlib import Path
 
 import uvicorn
+from pydantic import ValidationError
 
 from HTTP.http import create_app
 from plug_loader import load_plugs
 from rf_transmitter import DryRunTransmitter, Ft232hTransmitter, RfTransmitter
+from settings import TransmitterSettings
 
-DEFAULT_HOST = "0.0.0.0"
-DEFAULT_PORT = 60000
-DEFAULT_PIN = 11
 DEFAULT_CODES_DIR = Path(__file__).resolve().parent / "plug_codes"
 
 log = logging.getLogger(__name__)
@@ -23,17 +22,16 @@ def main():
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "-ip", "--ip_address", default=DEFAULT_HOST, help="address to listen on"
+        "-ip", "--ip_address", help="address to listen on (IP_ADDRESS, default: 0.0.0.0)"
     )
     parser.add_argument(
-        "-p", "--port_number", default=DEFAULT_PORT, type=int, help="port to listen on"
+        "-p", "--port_number", type=int, help="port to listen on (PORT_NUMBER, default: 60000)"
     )
     parser.add_argument(
         "-pin",
         "--pin_number",
-        default=DEFAULT_PIN,
         type=int,
-        help="RF transmitter pin, BOARD numbering (default: %(default)s)",
+        help="RF transmitter pin, BOARD numbering (TSMT_PIN_NUMBER, default: 13)",
     )
     parser.add_argument(
         "--codes-dir",
@@ -65,6 +63,15 @@ def main():
         help="FT232H DATA pin, D1 or D7 (default: D1)",
     )
     args = parser.parse_args()
+    overrides = {
+        "ip_address": args.ip_address,
+        "port_number": args.port_number,
+        "TSMT_PIN_NUMBER": args.pin_number,
+    }
+    try:
+        settings = TransmitterSettings(**{key: value for key, value in overrides.items() if value is not None})
+    except ValidationError as error:
+        parser.error(str(error))
     if args.repeat < 1:
         parser.error("--repeat must be at least 1")
 
@@ -89,12 +96,12 @@ def main():
         except RuntimeError as error:
             parser.error(str(error))
     else:
-        transmitter = RfTransmitter(args.pin_number)
+        transmitter = RfTransmitter(settings.pin_number)
 
     uvicorn.run(
         create_app(plugs, transmitter, args.repeat),
-        host=args.ip_address,
-        port=args.port_number,
+        host=settings.ip_address,
+        port=settings.port_number,
     )
 
 
