@@ -29,16 +29,10 @@ pub fn open(settings: &Settings) -> Result<Box<dyn Transmitter>> {
             #[cfg(not(target_os = "linux"))]
             anyhow::bail!("Raspberry Pi GPIO requires Linux. Set TRANSMITTER=dry-run for a software-only run.");
         }
-        Backend::Ft232h => {
-            #[cfg(feature = "ft232h")]
-            {
-                Ok(Box::new(ft232h::Ft232h::open(
-                    &settings.ftdi_url,
-                    settings.ftdi_pin,
-                )?))
-            }
-            #[cfg(not(feature = "ft232h"))]
-            anyhow::bail!("The FT232H backend requires the ft232h Cargo feature");
-        }
+        #[cfg(feature = "ft232h")]
+        Backend::Ft232h => Ok(Box::new(ft232h::Ft232h::open(
+            &settings.ftdi_url,
+            settings.ftdi_pin,
+        )?)),
     }
 }

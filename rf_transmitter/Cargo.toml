@@ -6,18 +6,19 @@ license = "GPL-3.0-only"
 description = "Replay captured RF plug commands"
 
 [features]
-default = ["ft232h", "mqtt"]
+default = ["mqtt"]
 mqtt = ["dep:rumqttc", "dep:sha2"]
-ft232h = ["dep:rusb"]
+ft232h = ["dep:ftdi-embedded-hal", "dep:rusb"]
 
 [dependencies]
 anyhow = "1"
 axum = "0.8"
 chrono = { version = "0.4", features = ["serde"] }
 envy = "0.4"
+ftdi-embedded-hal = { version = "0.24", features = ["ftdi"], optional = true }
 indexmap = { version = "2", features = ["serde"] }
 rumqttc = { version = "0.25", default-features = false, optional = true }
-rusb = { version = "0.9", features = ["vendored"], optional = true }
+rusb = { version = "0.9", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml_ng = "0.10"

@@ -61,11 +61,13 @@ and check that its DATA input accepts 3.3 V logic. Leave **D0 / SCK** disconnect
 from the RF module. The FT232H uses a 100 kHz clock for pulse timing (10 µs steps).
 
 ```sh
+brew install libftdi pkg-config
 TRANSMITTER=ft232h FTDI_PIN=7 IP_ADDRESS=127.0.0.1 \
-  cargo run --locked --manifest-path rf_transmitter/Cargo.toml --bin rf-transmitter
+  cargo run --locked --manifest-path rf_transmitter/Cargo.toml --features ft232h --bin rf-transmitter
 ```
 
-Use `FTDI_PIN=1` for D1 wiring (the default) and `FTDI_URL` to select a specific
+The `ft232h` build feature enables USB support. Use `FTDI_PIN=1` for D1 wiring
+(the default) and `FTDI_URL=ftdi://ftdi:232h:SERIAL/1` to select a specific
 breakout. Set `TRANSMITTER=dry-run` for software-only testing. Raspberry Pi GPIO
 is the default backend.
 

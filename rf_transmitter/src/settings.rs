@@ -11,6 +11,7 @@ pub enum Backend {
     #[default]
     Gpio,
     DryRun,
+    #[cfg(feature = "ft232h")]
     Ft232h,
 }
 
@@ -24,7 +25,9 @@ pub struct Settings {
     pub codes_dir: PathBuf,
     pub repeat: u32,
     pub transmitter: Backend,
+    #[cfg(feature = "ft232h")]
     pub ftdi_url: String,
+    #[cfg(feature = "ft232h")]
     pub ftdi_pin: u8,
 }
 
@@ -37,7 +40,9 @@ impl Default for Settings {
             codes_dir: default_codes_dir(),
             repeat: 1,
             transmitter: Backend::default(),
+            #[cfg(feature = "ft232h")]
             ftdi_url: "ftdi://ftdi:232h/1".into(),
+            #[cfg(feature = "ft232h")]
             ftdi_pin: 1,
         }
     }
@@ -55,6 +60,7 @@ impl Settings {
             "TSMT_PIN_NUMBER must be between 1 and 40"
         );
         ensure!(settings.repeat > 0, "REPEAT must be at least 1");
+        #[cfg(feature = "ft232h")]
         ensure!(
             matches!(settings.ftdi_pin, 1 | 7),
             "FTDI_PIN must be 1 or 7"
