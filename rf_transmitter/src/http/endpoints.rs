@@ -10,7 +10,7 @@ use super::{
     data_types::{PlugIndex, SetState},
     ApiError, Service,
 };
-use crate::plugs::{PlugStatus, State};
+use crate::plugs::{Command, PlugStatus};
 
 pub(super) async fn list_plugs(
     AppState(service): AppState<Arc<Service>>,
@@ -21,7 +21,7 @@ pub(super) async fn list_plugs(
         .map(|plug| PlugIndex {
             plug_type: &plug.plug_type,
             path: &plug.path,
-            supported_states: State::ALL
+            supported_states: Command::ALL
                 .into_iter()
                 .filter(|state| plug.commands.contains_key(state))
                 .collect(),

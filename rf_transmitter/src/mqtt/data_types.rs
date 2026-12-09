@@ -1,7 +1,7 @@
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use crate::plugs::{Plug, State};
+use crate::plugs::{Command, Plug};
 
 #[derive(Serialize)]
 struct Device {
@@ -17,8 +17,8 @@ pub(super) struct Discovery {
     availability_topic: String,
     pub(super) command_topic: String,
     pub(super) state_topic: String,
-    payload_on: State,
-    payload_off: State,
+    payload_on: Command,
+    payload_off: Command,
     retain: bool,
     qos: u8,
 }
@@ -30,7 +30,7 @@ pub(super) struct Switch {
 
 impl Switch {
     pub(super) fn new(plug: &Plug, prefix: &str, discovery_prefix: &str) -> Option<Self> {
-        if !State::ALL
+        if !Command::ALL
             .iter()
             .all(|state| plug.commands.contains_key(state))
         {
@@ -63,8 +63,8 @@ impl Switch {
                 availability_topic: format!("{prefix}/availability"),
                 command_topic: format!("{prefix}/{suffix}/set"),
                 state_topic: format!("{prefix}/{suffix}/state"),
-                payload_on: State::On,
-                payload_off: State::Off,
+                payload_on: Command::On,
+                payload_off: Command::Off,
                 retain: false,
                 qos: 1,
             },

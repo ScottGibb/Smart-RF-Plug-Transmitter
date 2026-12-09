@@ -8,7 +8,7 @@ use axum::{http::StatusCode, routing::get, Router};
 use tokio::sync::broadcast;
 
 use crate::{
-    plugs::{PlugStatus, Plugs, State},
+    plugs::{Command, PlugStatus, Plugs},
     transmitter::Transmitter,
 };
 pub use data_types::ApiError;
@@ -38,7 +38,11 @@ impl Service {
         self.changes.subscribe()
     }
 
-    pub async fn send(self: &Arc<Self>, key: String, state: State) -> Result<PlugStatus, ApiError> {
+    pub async fn send(
+        self: &Arc<Self>,
+        key: String,
+        state: Command,
+    ) -> Result<PlugStatus, ApiError> {
         let service = Arc::clone(self);
         tokio::task::spawn_blocking(move || {
             let plug = service

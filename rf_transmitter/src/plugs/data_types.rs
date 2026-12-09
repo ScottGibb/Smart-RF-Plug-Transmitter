@@ -26,13 +26,21 @@ pub struct ProtocolTiming {
     pub pulses_per_frame: usize,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
 pub enum State {
+    On,
+    Off,
+    #[default]
+    Unknown,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Serialize)]
+pub enum Command {
     On,
     Off,
 }
 
-impl State {
+impl Command {
     pub const ALL: [Self; 2] = [Self::On, Self::Off];
 
     pub fn as_str(self) -> &'static str {
@@ -43,13 +51,13 @@ impl State {
     }
 }
 
-impl fmt::Display for State {
+impl fmt::Display for Command {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
     }
 }
 
-impl FromStr for State {
+impl FromStr for Command {
     type Err = &'static str;
 
     fn from_str(value: &str) -> std::result::Result<Self, Self::Err> {
@@ -63,7 +71,7 @@ impl FromStr for State {
     }
 }
 
-impl<'de> Deserialize<'de> for State {
+impl<'de> Deserialize<'de> for Command {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
         String::deserialize(deserializer)?
             .parse()
@@ -71,8 +79,17 @@ impl<'de> Deserialize<'de> for State {
     }
 }
 
+impl From<Command> for State {
+    fn from(command: Command) -> Self {
+        match command {
+            Command::On => Self::On,
+            Command::Off => Self::Off,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct PlugStatus {
-    pub maybe_state: Option<State>,
+    pub maybe_state: State,
     pub last_modified: Option<DateTime<Utc>>,
 }

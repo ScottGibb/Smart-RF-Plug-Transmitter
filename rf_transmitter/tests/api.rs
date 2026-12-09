@@ -70,7 +70,11 @@ async fn existing_codes_and_http_contract() {
         })));
     assert_eq!(
         request(&app, path, None).await.1,
-        json!({"maybe_state": null, "last_modified": null})
+        json!({"maybe_state": "Unknown", "last_modified": null})
+    );
+    assert_eq!(
+        request(&app, path, Some(r#"{"state":"Unknown"}"#)).await.0,
+        StatusCode::UNPROCESSABLE_ENTITY
     );
     let (status, sent) = request(&app, path, Some(r#"{"State":"oN"}"#)).await;
     assert_eq!(status, StatusCode::OK);
@@ -97,6 +101,6 @@ async fn failed_replay_does_not_update_state() {
     );
     assert_eq!(
         request(&app, path, None).await.1,
-        json!({"maybe_state": null, "last_modified": null})
+        json!({"maybe_state": "Unknown", "last_modified": null})
     );
 }

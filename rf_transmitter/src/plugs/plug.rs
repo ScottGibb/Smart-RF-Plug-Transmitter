@@ -4,14 +4,14 @@ use anyhow::{Context, Result};
 use chrono::Utc;
 use indexmap::IndexMap;
 
-use super::{PlugStatus, Pulse, State};
+use super::{Command, PlugStatus, Pulse};
 use crate::transmitter::Transmitter;
 
 pub struct Plug {
     pub path: String,
     pub plug_type: String,
     pub idle_high: bool,
-    pub commands: IndexMap<State, Vec<Pulse>>,
+    pub commands: IndexMap<Command, Vec<Pulse>>,
     status: Mutex<PlugStatus>,
 }
 
@@ -33,7 +33,7 @@ impl Plug {
     pub fn send(
         &self,
         transmitter: &Mutex<Box<dyn Transmitter>>,
-        state: State,
+        state: Command,
         repeat: u32,
         publish: impl FnOnce(&PlugStatus),
     ) -> Result<PlugStatus> {
@@ -48,7 +48,7 @@ impl Plug {
             .map_err(|_| anyhow::anyhow!("RF transmitter lock poisoned"))?
             .transmit(pulses, self.idle_high, repeat)?;
         *status = PlugStatus {
-            maybe_state: Some(state),
+            maybe_state: state.into(),
             last_modified: Some(Utc::now()),
         };
         publish(&status);

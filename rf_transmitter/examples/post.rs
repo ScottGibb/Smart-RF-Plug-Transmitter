@@ -6,12 +6,12 @@ use anyhow::{Context, Result};
 use clap::Parser;
 use reqwest::Client;
 use serde_json::{json, Value};
-use smart_rf_plug_transmitter::plugs::State;
+use smart_rf_plug_transmitter::plugs::Command;
 
 #[derive(Parser)]
 #[command(about = "Send an On or Off command to a plug")]
 struct Args {
-    state: State,
+    state: Command,
 }
 
 #[tokio::main]

@@ -7,7 +7,7 @@ use std::{
 use anyhow::{bail, ensure, Context, Result};
 use indexmap::IndexMap;
 
-use super::{CaptureFile, Plug, Plugs, State};
+use super::{CaptureFile, Command, Plug, Plugs};
 
 pub fn default_codes_dir() -> PathBuf {
     let local = Path::new("plug_codes");
@@ -77,7 +77,7 @@ pub fn load_plugs(directory: &Path) -> Result<Plugs> {
             let Some((address, button)) = code.rsplit_once('_') else {
                 continue;
             };
-            let Ok(state) = button.parse::<State>() else {
+            let Ok(state) = button.parse::<Command>() else {
                 continue;
             };
             if address.is_empty() {

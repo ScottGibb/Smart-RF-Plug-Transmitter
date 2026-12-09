@@ -171,13 +171,14 @@ async fn publish_state(
     let plugs = Arc::clone(service);
     let key = key.to_owned();
     let state = tokio::task::spawn_blocking(move || plugs.plugs[&key].status().maybe_state).await?;
+    let payload = match state {
+        State::On => "On",
+        State::Off => "Off",
+        // Home Assistant resets the retained switch state with this payload.
+        State::Unknown => "None",
+    };
     client
-        .publish(
-            &switch.discovery.state_topic,
-            QOS,
-            true,
-            state.map_or("None", State::as_str),
-        )
+        .publish(&switch.discovery.state_topic, QOS, true, payload)
         .await?;
     Ok(())
 }
