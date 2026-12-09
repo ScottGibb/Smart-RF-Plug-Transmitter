@@ -1,11 +1,26 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "separate-pull-requests": true,
+  "bootstrap-sha": "b06259b8c0003e78b46461538d87eca9e65ff1f3",
   "packages": {
     "rf_transmitter": {
       "release-type": "rust",
-      "include-component-in-tag": false,
+      "component": "rf-transmitter",
+      "include-component-in-tag": true,
       "bump-minor-pre-major": false,
       "changelog-path": "/CHANGELOG.md"
+    },
+    "rf_scanner": {
+      "release-type": "python",
+      "component": "rf-capture",
+      "include-component-in-tag": true,
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "uv.lock",
+          "jsonpath": "$.package[?(@.name.value==\"smart-rf-plug-scanner\")].version"
+        }
+      ]
     }
   }
 }

@@ -107,10 +107,11 @@ To build without MQTT, pass `--no-default-features` to Cargo. Add
 
 ## Install a release on a 64-bit Raspberry Pi 4
 
-Download `rf-transmitter-linux-arm64.tar` from [GitHub Releases](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/releases)
-and copy it to the Pi. Confirm `uname -m` prints `aarch64`. Replace `vX.Y.Z`
-with the tag of the downloaded release. Stop any previous transmitter using
-port 60000 before starting the container.
+Find the `rf-transmitter-vX.Y.Z` tag on the [GitHub Releases page](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/releases)
+and copy its `rf-transmitter-linux-arm64.tar` asset to the Pi. Confirm
+`uname -m` prints `aarch64`. Use the release version in the image tag
+(`rf-transmitter:vX.Y.Z`). Stop any previous transmitter using port 60000
+before starting the container.
 
 ```sh
 docker image load -i rf-transmitter-linux-arm64.tar

@@ -36,3 +36,11 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+
+  - package-ecosystem: "uv"
+    directory: "/rf_scanner"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: chore
+      include: scope

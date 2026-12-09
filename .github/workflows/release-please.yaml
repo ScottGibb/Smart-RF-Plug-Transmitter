@@ -17,6 +17,7 @@ jobs:
     outputs:
       transmitter_release_created: ${{ steps.release.outputs['rf_transmitter--release_created'] }}
       transmitter_tag: ${{ steps.release.outputs['rf_transmitter--tag_name'] }}
+      transmitter_version: ${{ steps.release.outputs['rf_transmitter--version'] }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
@@ -61,7 +62,7 @@ jobs:
         with:
           context: .
           platforms: ${{ matrix.platform }}
-          tags: rf-transmitter:${{ needs.release-please.outputs.transmitter_tag }}
+          tags: rf-transmitter:v${{ needs.release-please.outputs.transmitter_version }}
           outputs: type=docker,dest=/tmp/${{ matrix.asset }}
           cache-from: type=gha,scope=${{ matrix.cache }}
           cache-to: type=gha,mode=max,scope=${{ matrix.cache }}

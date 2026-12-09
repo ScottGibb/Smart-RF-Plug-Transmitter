@@ -25,6 +25,9 @@ docker compose up -d
 If Compose runs on a different machine, load the image there first. See the
 [Mac-to-Pi example](README.md#build-on-a-mac-and-run-on-a-raspberry-pi).
 
+Release Please uses `rf-capture-v*` for the Python scanner and
+`rf-transmitter-v*` for the Rust transmitter. The transmitter release includes the Raspberry Pi Docker image.
+
 ## Integration with Node Red
 
 In terms of Integrating with Node-RED, you have to make sure the system's IP address running the SocketTransmitter container is put into the Node-RED flow. Otherwise, it will never connect. The project used the same Raspberry Pi for both Node-RED and the SocketTransmitter.
