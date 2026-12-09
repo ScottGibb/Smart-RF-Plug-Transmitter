@@ -82,6 +82,10 @@ cargo run --locked --manifest-path rf_transmitter/Cargo.toml --example post -- o
 The examples default to `/plugs/EasyOnEasyOff/C/10000` on localhost port 60000.
 Set `RF_BASE_URL` or `RF_PLUG_PATH` to target a different server or plug.
 
+## Build version
+
+`GET /version` returns the Commitment Issues metadata as JSON.
+
 ## Transmitter settings
 
 Set `IP_ADDRESS` and `PORT_NUMBER` to change the HTTP listener (defaults

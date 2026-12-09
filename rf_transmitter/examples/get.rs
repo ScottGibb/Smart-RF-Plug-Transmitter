@@ -22,10 +22,6 @@ async fn main() -> Result<()> {
             .await
             .with_context(|| format!("request {path}"))?
             .error_for_status()?;
-        if path == "/version" {
-            println!("{}", response.text().await?);
-            continue;
-        }
         let value: Value = response.json().await?;
         println!("{}", serde_json::to_string_pretty(&value)?);
     }

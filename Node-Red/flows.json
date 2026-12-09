@@ -550,7 +550,7 @@
     "z": "bc0e25eb.5f0168",
     "name": "GET /version",
     "method": "GET",
-    "ret": "txt",
+    "ret": "obj",
     "paytoqs": "ignore",
     "url": "http://192.168.0.68:60000/version",
     "tls": "",

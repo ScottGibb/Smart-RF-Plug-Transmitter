@@ -10,7 +10,10 @@ use super::{
     data_types::{PlugIndex, SetState},
     ApiError, Service,
 };
-use crate::plugs::{Command, PlugStatus};
+use crate::{
+    plugs::{Command, PlugStatus},
+    version::VersionResponse,
+};
 
 pub(super) async fn list_plugs(
     AppState(service): AppState<Arc<Service>>,
@@ -64,4 +67,8 @@ pub(super) async fn set_plug(
     }
     let body = body.map_err(|err| ApiError(StatusCode::UNPROCESSABLE_ENTITY, err.body_text()))?;
     service.send(key, body.state).await.map(Json)
+}
+
+pub(super) async fn version() -> Json<VersionResponse> {
+    Json(VersionResponse::current())
 }

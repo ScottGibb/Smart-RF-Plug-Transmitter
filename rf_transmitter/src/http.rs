@@ -12,7 +12,7 @@ use crate::{
     transmitter::Transmitter,
 };
 pub use data_types::ApiError;
-use endpoints::{get_plug, list_plugs, set_plug};
+use endpoints::{get_plug, list_plugs, set_plug, version};
 
 pub struct Service {
     pub plugs: Plugs,
@@ -70,7 +70,7 @@ pub fn router(service: Arc<Service>) -> Router {
     Router::new()
         .route("/plugs", get(list_plugs))
         .route("/{prefix}/{*address}", get(get_plug).post(set_plug))
-        .route("/version", get(|| async { "Tag: x.x.x, SHA: xxxxx" }))
+        .route("/version", get(version))
         .fallback(|| async { ApiError(StatusCode::NOT_FOUND, "Not Found".into()) })
         .with_state(service)
 }

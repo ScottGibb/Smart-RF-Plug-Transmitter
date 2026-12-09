@@ -60,6 +60,15 @@ async fn request(app: &Router, path: &str, body: Option<&str>) -> (StatusCode, V
 async fn existing_codes_and_http_contract() {
     let app = test_server(false);
     let path = "/PLUGS/easyonEasyoff/c/10000";
+    let (status, version) = request(&app, "/version", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(version.as_object().unwrap().len(), 6);
+    for field in ["compile_time", "tag_description", "last_author"] {
+        assert!(version[field].is_string());
+    }
+    assert_eq!(version["commit_hash"].as_str().unwrap().len(), 10);
+    assert!(version["schema_version"].is_u64());
+    assert!(version["is_dirty_build"].is_boolean());
     let (status, index) = request(&app, "/plugs", None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(index["plugs"].as_array().unwrap().len(), 20);

@@ -13,6 +13,7 @@ ft232h = ["dep:ftdi-embedded-hal", "dep:rusb"]
 [dependencies]
 anyhow = "1"
 axum = "0.8"
+commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", rev = "8cc545f3f01fd8d920157655c3248badf1099834" }
 chrono = { version = "0.4", features = ["serde"] }
 envy = "0.4"
 ftdi-embedded-hal = { version = "0.24", features = ["ftdi"], optional = true }
