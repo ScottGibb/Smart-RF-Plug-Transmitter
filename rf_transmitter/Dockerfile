@@ -3,7 +3,7 @@ FROM rust:1.97-bookworm AS build
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
-RUN cargo build --locked --release --no-default-features --bin rf-transmitter
+RUN cargo build --locked --release --no-default-features --features mqtt --bin rf-transmitter
 
 FROM debian:bookworm-slim
 

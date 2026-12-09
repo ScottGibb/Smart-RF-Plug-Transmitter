@@ -89,12 +89,15 @@ the number of replays per command (default `1`).
 
 ## Home Assistant MQTT
 
-Set `MQTT_HOST` to the broker used by Home Assistant. Plug addresses with both
+MQTT support is built in by default. Set `MQTT_HOST` to the broker used by Home Assistant. Plug addresses with both
 On and Off captures appear automatically as switches.
 
 `MQTT_PORT` defaults to `1883`. Set `MQTT_USERNAME` and `MQTT_PASSWORD` if needed,
 `MQTT_DISCOVERY_PREFIX` if Home Assistant uses a custom prefix, or
 `MQTT_TOPIC_PREFIX` to distinguish multiple transmitters.
+
+To build without MQTT, pass `--no-default-features` to Cargo. Add
+`--features ft232h` if you still want USB transmitter support.
 
 ## Install a release on a 64-bit Raspberry Pi 4
 

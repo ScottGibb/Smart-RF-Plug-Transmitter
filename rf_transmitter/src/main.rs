@@ -8,6 +8,7 @@ use smart_rf_plug_transmitter::{
     transmitter,
 };
 
+#[cfg(feature = "mqtt")]
 use smart_rf_plug_transmitter::mqtt::{Bridge, MqttConfig};
 
 #[tokio::main]
@@ -22,6 +23,7 @@ async fn main() -> Result<()> {
         "Configure rf-transmitter with environment variables"
     );
     let settings = Settings::from_env().context("invalid transmitter settings")?;
+    #[cfg(feature = "mqtt")]
     let mqtt = MqttConfig::from_env().context("invalid MQTT settings")?;
     let plugs = load_plugs(&settings.codes_dir)?;
     tracing::info!(addresses = plugs.len(), "Loaded plug captures");
@@ -31,11 +33,13 @@ async fn main() -> Result<()> {
             .context("bind HTTP server")?;
     let tx = transmitter::open(&settings)?;
     let service = Arc::new(Service::new(plugs, tx, settings.repeat));
+    #[cfg(feature = "mqtt")]
     let bridge = mqtt.map(|config| Bridge::start(config, Arc::clone(&service)));
     tracing::info!(address = %listener.local_addr()?, "Listening");
     let result = axum::serve(listener, http::router(service))
         .with_graceful_shutdown(shutdown())
         .await;
+    #[cfg(feature = "mqtt")]
     if let Some(bridge) = bridge {
         bridge.close().await;
     }

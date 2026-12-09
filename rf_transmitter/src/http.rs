@@ -4,6 +4,7 @@ mod endpoints;
 use std::sync::{Arc, Mutex};
 
 use axum::{http::StatusCode, routing::get, Router};
+#[cfg(feature = "mqtt")]
 use tokio::sync::broadcast;
 
 use crate::{
@@ -17,6 +18,7 @@ pub struct Service {
     pub plugs: Plugs,
     transmitter: Mutex<Box<dyn Transmitter>>,
     repeat: u32,
+    #[cfg(feature = "mqtt")]
     changes: broadcast::Sender<String>,
 }
 
@@ -26,10 +28,12 @@ impl Service {
             plugs,
             transmitter: Mutex::new(transmitter),
             repeat,
+            #[cfg(feature = "mqtt")]
             changes: broadcast::channel(128).0,
         }
     }
 
+    #[cfg(feature = "mqtt")]
     pub fn changes(&self) -> broadcast::Receiver<String> {
         self.changes.subscribe()
     }
@@ -48,6 +52,7 @@ impl Service {
                 ));
             }
             plug.send(&service.transmitter, state, service.repeat, |_| {
+                #[cfg(feature = "mqtt")]
                 let _ = service.changes.send(key);
             })
             .map_err(ApiError::internal)
