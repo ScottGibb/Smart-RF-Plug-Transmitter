@@ -22,7 +22,7 @@ updates:
       include: scope
 
   - package-ecosystem: "docker"
-    directory: "/rf_transmitter"
+    directory: "/"
     schedule:
       interval: "monthly"
     commit-message:

@@ -122,30 +122,23 @@ Start Docker Desktop on the Mac. On the Pi, run `uname -m` to check the
 architecture. These commands target a 64-bit Pi running `aarch64`. Replace
 `your-user@192.168.0.68` with your Pi’s SSH login.
 
-On the Mac, from the repository root:
+On the Mac, build from the repository root of a regular clone.
 
 ```sh
-docker buildx build --platform linux/arm64 --load -t smart-rf-transmitter:local ./rf_transmitter
-docker image save -o /tmp/smart-rf-transmitter-arm64.tar smart-rf-transmitter:local
+docker buildx build --platform linux/arm64 --load -t rf-transmitter:local .
+docker image save -o /tmp/smart-rf-transmitter-arm64.tar rf-transmitter:local
 scp /tmp/smart-rf-transmitter-arm64.tar your-user@192.168.0.68:~/
 ```
 
-On the Pi, load and start the image. If a transmitter already uses port
-`60000`, stop it through its existing Docker or Compose setup before starting
-the new container. Set `TSMT_PIN_NUMBER` to the physical header pin wired to
-the transmitter’s DATA input. The example uses pin 13, as in the Compose file.
+On the Pi, load the image and set the transmitter service’s `image` to
+`rf-transmitter:local` in your Compose file. The [example](docker-compose.yaml)
+uses that tag and physical pin 13 by default.
 
 ```sh
 docker image load -i ~/smart-rf-transmitter-arm64.tar
-docker run -d --name smart-rf-transmitter --restart unless-stopped --privileged \
-  -e TSMT_PIN_NUMBER=13 -p 60000:60000 smart-rf-transmitter:local
+docker compose up -d
 curl --fail http://127.0.0.1:60000/plugs
 ```
-
-The image includes the YAML plug codes from the Mac checkout. For a subsequent
-update, stop and remove the previous container before running the new image
-with the same name. Once `GET /plugs` responds, the HTTP flow can use the Pi’s
-address on port `60000`.
 
 [Docker multi-platform builds](https://docs.docker.com/build/building/multi-platform/) ·
 [Docker image load](https://docs.docker.com/reference/cli/docker/image/load/)

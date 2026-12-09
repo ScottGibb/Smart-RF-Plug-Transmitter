@@ -1,11 +1,10 @@
 ---
 name: Smart RF Plug Transmitter Example
-# This is a sample Docker Compose that can be used to build the RF Controller Web Stack
+# Example configuration for the prebuilt transmitter image
 
 services:
   socket-rf-transmitter:
-    build:
-      context: ./rf_transmitter
+    image: ${RF_TRANSMITTER_IMAGE:-rf-transmitter:local}
     container_name: smart-rf-transmitter
     environment:
       - TZ=Europe/London
@@ -21,9 +20,8 @@ services:
     #      - "/dev/gpiomem:/dev/gpiomem"
     ports:
       - '0.0.0.0:60000:60000'
-    volumes:
-      # Optional: load plug YAMLs from the host instead of the copy baked into the image
-      - ./rf_transmitter/plug_codes:/app/plug_codes:ro
+    # Uncomment to load plug YAMLs from the host.
+    # volumes:
+    #   - ./rf_transmitter/plug_codes:/app/plug_codes:ro
     restart: unless-stopped
     privileged: true
-    # image: rf_transmitter:v1

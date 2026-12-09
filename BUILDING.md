@@ -7,16 +7,23 @@ As discussed in the README.md, the system uses Docker to containerise the critic
 
 Follow the [RF capture guide](docs/RF_CAPTURE.md) to record a remote and generate a YAML timing file in `plug_codes`.
 
-## Setting Up the RF Transmitter Docker Container
+## Build and run the Docker image
 
-The docker container is now built using docker compose as this means all the control is done using docker compose. This allows the simple shell script command to be used
+Build the Rust transmitter from the repository root of a regular clone. Run the Python scanner separately with uv.
 
-```console
- docker-compose up -d
+```sh
+docker build -t rf-transmitter:local .
 ```
 
-For more information regarding Docker and how to work with Dockerfiles, please consult the
-[Docker Docs](https://docs.docker.com/).
+Set the transmitter service's `image` to `rf-transmitter:local` in your Compose
+file. The [example Compose file](docker-compose.yaml) uses that image by default.
+
+```sh
+docker compose up -d
+```
+
+If Compose runs on a different machine, load the image there first. See the
+[Mac-to-Pi example](README.md#build-on-a-mac-and-run-on-a-raspberry-pi).
 
 ## Integration with Node Red
 

@@ -59,7 +59,7 @@ jobs:
       - name: Build image and export as tar
         uses: docker/build-push-action@v7
         with:
-          context: ./rf_transmitter
+          context: .
           platforms: ${{ matrix.platform }}
           tags: rf-transmitter:${{ needs.release-please.outputs.transmitter_tag }}
           outputs: type=docker,dest=/tmp/${{ matrix.asset }}

@@ -1,0 +1,6 @@
+rf_transmitter/target/
+rf_scanner/.venv/
+rf_scanner/*.egg-info/
+captures/
+**/__pycache__/
+!.git
