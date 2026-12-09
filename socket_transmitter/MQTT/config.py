@@ -1,40 +1,32 @@
 """MQTT broker settings loaded from the application environment."""
 
-import os
 import re
-from dataclasses import dataclass, field
-from typing import Self
+from typing import Annotated
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-@dataclass(frozen=True)
-class MqttConfig:
-    host: str
-    port: int = 1883
+class MqttConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="MQTT_", frozen=True)
+
+    host: str | None = None
+    port: Annotated[int, Field(ge=1, le=65535)] = 1883
     topic_prefix: str = "smart-rf-transmitter"
     discovery_prefix: str = "homeassistant"
     username: str | None = None
-    password: str | None = field(default=None, repr=False)
+    password: SecretStr | None = None
 
-    def __post_init__(self) -> None:
-        if not re.fullmatch(r"[A-Za-z0-9_-]+", self.topic_prefix):
-            raise ValueError(
-                "MQTT_TOPIC_PREFIX must contain only letters, digits, hyphens or underscores"
-            )
-        if not self.discovery_prefix or re.search(r"[+#\x00]", self.discovery_prefix):
-            raise ValueError("MQTT_DISCOVERY_PREFIX must be a valid MQTT topic prefix")
-        if not 1 <= self.port <= 65535:
-            raise ValueError("MQTT_PORT must be between 1 and 65535")
-
+    @field_validator("topic_prefix")
     @classmethod
-    def from_env(cls) -> Self | None:
-        host = os.environ.get("MQTT_HOST")
-        if not host:
-            return None
-        return cls(
-            host=host,
-            port=int(os.environ.get("MQTT_PORT", "1883")),
-            topic_prefix=os.environ.get("MQTT_TOPIC_PREFIX", "smart-rf-transmitter"),
-            discovery_prefix=os.environ.get("MQTT_DISCOVERY_PREFIX", "homeassistant"),
-            username=os.environ.get("MQTT_USERNAME"),
-            password=os.environ.get("MQTT_PASSWORD"),
-        )
+    def validate_topic_prefix(cls, value: str) -> str:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", value):
+            raise ValueError("MQTT_TOPIC_PREFIX must contain only letters, digits, hyphens or underscores")
+        return value
+
+    @field_validator("discovery_prefix")
+    @classmethod
+    def validate_discovery_prefix(cls, value: str) -> str:
+        if not value or re.search(r"[+#\x00]", value):
+            raise ValueError("MQTT_DISCOVERY_PREFIX must be a valid MQTT topic prefix")
+        return value

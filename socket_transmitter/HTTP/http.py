@@ -16,10 +16,10 @@ def create_app(plugs, transmitter: Transmitter, repeat=1):
     async def lifespan(_app):
         mqtt = None
         try:
-            config = MqttConfig.from_env()
-            if config:
+            config = MqttConfig()
+            if config.host:
                 mqtt = MqttBridge(endpoints, config)
-                mqtt.start()
+                mqtt.start(config.host)
             yield
         finally:
             try:

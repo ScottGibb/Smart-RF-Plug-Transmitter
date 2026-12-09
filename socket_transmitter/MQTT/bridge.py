@@ -37,7 +37,8 @@ class MqttBridge:
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=prefix)
         self.client.will_set(self.availability_topic, Availability.OFFLINE, qos=1, retain=True)
         if config.username:
-            self.client.username_pw_set(config.username, config.password)
+            password = config.password.get_secret_value() if config.password is not None else None
+            self.client.username_pw_set(config.username, password)
         self.client.on_connect = self._connected
         self.client.on_connect_fail = self._connection_failed
         self.client.on_message = self._message
@@ -71,8 +72,8 @@ class MqttBridge:
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rf-mqtt")
         self.closing = False
 
-    def start(self):
-        self.client.connect_async(self.config.host, self.config.port)
+    def start(self, host: str) -> None:
+        self.client.connect_async(host, self.config.port)
         self.client.loop_start()
 
     def close(self):
