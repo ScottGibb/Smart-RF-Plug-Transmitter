@@ -22,15 +22,15 @@ updates:
       include: scope
 
   - package-ecosystem: "docker"
-    directory: "/socket_transmitter"
+    directory: "/rf_transmitter"
     schedule:
       interval: "monthly"
     commit-message:
       prefix: chore
       include: scope
 
-  - package-ecosystem: "uv"
-    directory: "/socket_transmitter"
+  - package-ecosystem: "cargo"
+    directory: "/rf_transmitter"
     schedule:
       interval: "monthly"
     commit-message:

@@ -5,7 +5,7 @@ name: Smart RF Plug Transmitter Example
 services:
   socket-rf-transmitter:
     build:
-      context: ./socket_transmitter
+      context: ./rf_transmitter
     container_name: smart-rf-transmitter
     environment:
       - TZ=Europe/London
@@ -23,7 +23,7 @@ services:
       - '0.0.0.0:60000:60000'
     volumes:
       # Optional: load plug YAMLs from the host instead of the copy baked into the image
-      - ./socket_transmitter/plug_codes:/app/plug_codes:ro
+      - ./rf_transmitter/plug_codes:/app/plug_codes:ro
     restart: unless-stopped
     privileged: true
     # image: rf_transmitter:v1

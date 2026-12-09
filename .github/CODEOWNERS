@@ -5,5 +5,5 @@
 # Override the default owners and remove ownership for the .github/workflows directory
 
 .github/workflows/
-socket_transmiter/pyproject.toml
-socket_transmiter/uv.lock
+rf_scanner/pyproject.toml
+rf_scanner/uv.lock

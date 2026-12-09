@@ -5,3 +5,4 @@ megalinter-reports/
 __pycache__/
 *.egg-info/
 captures
+/rf_transmitter/target/

@@ -15,7 +15,7 @@ their old RF plugs as new smart plugs. Preventing e-waste and saving money. To d
 
 ## Architecture
 
-The system works using a Raspberry Pi as the central control system, which is running both Node-RED and the SocketTransmitter python script. These are running in their own docker container to allow for better modularisation.
+The system works using a Raspberry Pi as the central control system, which is running both Node-RED and the Rust RF transmitter. These are running in their own docker container to allow for better modularisation.
 
 ![System Architecture](docs/system-architecture.drawio.svg)
 
@@ -47,10 +47,10 @@ The parts required for the project are listed below:
 
 ## Capturing RF Remote Timings
 
-Use the [RF capture guide](docs/RF_CAPTURE.md) to record buttons with sigrok and generate a YAML timing file in `plug_codes`.
+The Python scanner records buttons with sigrok and writes YAML to `rf_transmitter/plug_codes`. See the [RF capture guide](docs/RF_CAPTURE.md).
 
 ```sh
-uv run --project socket_transmitter rf-capture
+uv run --locked --project rf_scanner rf-capture
 ```
 
 ## Try it on a Mac with an FT232H
@@ -59,28 +59,33 @@ For D7 wiring, connect **D7 / ADBUS7** on the FT232H to **DATA** on the 433 MHz 
 module, and connect their grounds. Power the RF module at its rated voltage
 and check that its DATA input accepts 3.3 V logic. Leave **D0 / SCK** disconnected
 from the RF module. The FT232H uses a 100 kHz clock for pulse timing (10 µs steps).
-[PyFtdi MPSSE documentation](https://eblot.github.io/pyftdi/api/ftdi.html)
 
 ```sh
-brew install libusb
-uv run --project socket_transmitter --extra ft232h rf-transmitter --ft232h --ftdi-pin 7 -ip 127.0.0.1
+TRANSMITTER=ft232h FTDI_PIN=7 IP_ADDRESS=127.0.0.1 \
+  cargo run --locked --manifest-path rf_transmitter/Cargo.toml --bin rf-transmitter
 ```
 
-For existing D1 wiring, use `--ftdi-pin 1` (the default).
-Use `--ftdi-url` to select a particular device if multiple FTDI breakouts are
-connected. For a software-only run, start `uv run --project socket_transmitter
-rf-transmitter --dry-run -ip 127.0.0.1`. The default backend is Raspberry Pi GPIO.
+Use `FTDI_PIN=1` for D1 wiring (the default) and `FTDI_URL` to select a specific
+breakout. Set `TRANSMITTER=dry-run` for software-only testing. Raspberry Pi GPIO
+is the default backend.
 
 From another terminal at the repository root:
 
 ```sh
-uv run socket_transmitter/examples/get.py       # List plugs, read one plug, and show the version
-uv run socket_transmitter/examples/post.py on   # Turn the test plug on
-uv run socket_transmitter/examples/post.py off  # Turn the test plug off
+cargo run --locked --manifest-path rf_transmitter/Cargo.toml --example get
+cargo run --locked --manifest-path rf_transmitter/Cargo.toml --example post -- on
+cargo run --locked --manifest-path rf_transmitter/Cargo.toml --example post -- off
 ```
 
 The examples default to `/plugs/EasyOnEasyOff/C/10000` on localhost port 60000.
 Set `RF_BASE_URL` or `RF_PLUG_PATH` to target a different server or plug.
+
+## Transmitter settings
+
+Set `IP_ADDRESS` and `PORT_NUMBER` to change the HTTP listener (defaults
+`0.0.0.0` and `60000`). Use `TSMT_PIN_NUMBER` for the Pi’s physical header pin
+(default `13`), `CODES_DIR` for an alternate YAML directory, and `REPEAT` for
+the number of replays per command (default `1`).
 
 ## Home Assistant MQTT
 
@@ -115,7 +120,7 @@ architecture. These commands target a 64-bit Pi running `aarch64`. Replace
 On the Mac, from the repository root:
 
 ```sh
-docker buildx build --platform linux/arm64 --load -t smart-rf-transmitter:local ./socket_transmitter
+docker buildx build --platform linux/arm64 --load -t smart-rf-transmitter:local ./rf_transmitter
 docker image save -o /tmp/smart-rf-transmitter-arm64.tar smart-rf-transmitter:local
 scp /tmp/smart-rf-transmitter-arm64.tar your-user@192.168.0.68:~/
 ```

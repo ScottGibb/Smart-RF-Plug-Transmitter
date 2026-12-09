@@ -1,3 +1,4 @@
+---
 name: release-please
 
 on:
@@ -14,8 +15,8 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      transmitter_release_created: ${{ steps.release.outputs['rf_transmitter--release_created'] }}
+      transmitter_tag: ${{ steps.release.outputs['rf_transmitter--tag_name'] }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
@@ -24,9 +25,9 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  build-and-upload:
+  build-transmitter-image:
     needs: release-please
-    if: ${{ needs.release-please.outputs.release_created }}
+    if: ${{ needs.release-please.outputs.transmitter_release_created == 'true' }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -43,7 +44,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.release-please.outputs.tag_name }}
+          ref: ${{ needs.release-please.outputs.transmitter_tag }}
+          persist-credentials: false
 
       - name: Set up QEMU
         if: matrix.platform == 'linux/arm/v7'
@@ -57,9 +59,9 @@ jobs:
       - name: Build image and export as tar
         uses: docker/build-push-action@v7
         with:
-          context: ./socket_transmitter
+          context: ./rf_transmitter
           platforms: ${{ matrix.platform }}
-          tags: rf-transmitter:${{ needs.release-please.outputs.tag_name }}
+          tags: rf-transmitter:${{ needs.release-please.outputs.transmitter_tag }}
           outputs: type=docker,dest=/tmp/${{ matrix.asset }}
           cache-from: type=gha,scope=${{ matrix.cache }}
           cache-to: type=gha,mode=max,scope=${{ matrix.cache }}
@@ -67,7 +69,7 @@ jobs:
       - name: Attach tar to the GitHub Release
         env:
           GH_TOKEN: ${{ secrets.MY_RELEASE_PLEASE_TOKEN }}
-          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.transmitter_tag }}
           RELEASE_ASSET: ${{ matrix.asset }}
         run: |
           gh release upload "$RELEASE_TAG" \

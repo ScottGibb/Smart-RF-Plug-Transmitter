@@ -18,11 +18,11 @@ The diagram below describes visually how the monitoring system should be set up:
 
 ## Capturing
 
-On macOS, install uv and sigrok once, then run the script from the repository root:
+On macOS, install uv and sigrok once, then run the scanner from the repository root.
 
 ```sh
 brew install uv sigrok-cli
-uv run --project socket_transmitter rf-capture
+uv run --locked --project rf_scanner rf-capture
 ```
 
 ### Walkthrough: one switch pattern, eight captures
@@ -61,9 +61,9 @@ If the analyser uses a different input name, pass `--input`. If the receiver idl
 
 ## Reading the completed YAML
 
-The walkthrough produces `socket_transmitter/plug_codes/EasyOnEasyOffTest.yaml` after you keep all eight captures. The raw sigrok sessions and CSVs are stored separately under `captures/`.
+The walkthrough produces `rf_transmitter/plug_codes/EasyOnEasyOffTest.yaml` after you keep all eight captures. The raw sigrok sessions and CSVs are stored separately under `captures/`.
 
-The excerpt below shows the first two pulses of one command from the [existing EasyOnEasyOff recording](../socket_transmitter/plug_codes/EasyOnEasyOff.yaml).
+The excerpt below shows the first two pulses of one command from the [existing EasyOnEasyOff recording](../rf_transmitter/plug_codes/EasyOnEasyOff.yaml).
 
 ```yaml
 plug: "EasyOnEasyOff"
