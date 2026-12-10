@@ -5,7 +5,6 @@
 
 ![Languages and Tools](docs/languages-and-tools.drawio.svg)
 
-*Rust logo © The Rust Foundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
 ## Summary
 
