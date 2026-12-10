@@ -1,4 +1,4 @@
-FROM rust:1.97-bookworm AS build
+FROM rust:1.100-bookworm AS build
 
 WORKDIR /src/rf_transmitter
 RUN --mount=type=bind,target=/src \
