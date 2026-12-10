@@ -5,6 +5,8 @@
 
 ![Languages and Tools](docs/languages-and-tools.drawio.svg)
 
+*Rust logo © The Rust Foundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
 ## Summary
 
 This project contains a system in which regular RF plugs can be used alongside smart plugs. This allows users to reuse
