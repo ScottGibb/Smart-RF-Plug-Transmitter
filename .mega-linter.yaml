@@ -45,6 +45,9 @@ OUTPUT_DETAIL: detailed
 MARKDOWN_MARKDOWNLINT_CONFIG_FILE: .markdownlint.json
 MARKDOWN_MARKDOWNLINT_FILTER_REGEX_EXCLUDE: '(^|/)CHANGELOG\.md$'
 
+# Release Please writes the manifest as compact JSON.
+JSON_PRETTIER_FILTER_REGEX_EXCLUDE: '(^|/)\.release-please-manifest\.json$'
+
 JSON_JSONLINT_ARGUMENTS:
   - --comments
 

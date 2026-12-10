@@ -13,7 +13,7 @@ permissions:
 jobs:
   transmitter:
     name: Build and test the Rust transmitter
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: rf_transmitter
