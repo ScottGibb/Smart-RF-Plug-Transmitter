@@ -48,8 +48,9 @@ impl Switch {
                 }
             })
             .collect();
-        let digest = format!("{:x}", Sha256::digest(plug.path.as_bytes()));
-        let suffix = format!("{slug}_{}", &digest[..8]);
+        let digest = Sha256::digest(plug.path.as_bytes());
+        let hash_prefix = u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]]);
+        let suffix = format!("{slug}_{hash_prefix:08x}");
         let id = format!("{prefix}_{suffix}");
         Some(Self {
             discovery_topic: format!("{discovery_prefix}/switch/{id}/config"),
