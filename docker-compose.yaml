@@ -20,7 +20,7 @@ services:
     #    devices:
     #      - "/dev/gpiomem:/dev/gpiomem"
     ports:
-      - '0.0.0.0:60000:60000'
+      - "0.0.0.0:60000:60000"
     # Uncomment to load plug YAMLs from the host.
     # volumes:
     #   - ./rf_transmitter/plug_codes:/app/plug_codes:ro
