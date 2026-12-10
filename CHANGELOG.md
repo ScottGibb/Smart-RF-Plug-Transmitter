@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.0 (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* Build and run the RF transmitter with Cargo from rf_transmitter. The capture command now runs from its own uv project.
+
+### Features
+
+* **api:** represent unknown plug state explicitly ([39fa070](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/39fa07055616be3fef886169e2084dcf6928ccd7))
+* **api:** return Commitment Issues metadata as JSON ([069040a](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/069040a82e6f9777a68963de3508b42fdfa36afa))
+* **mqtt:** make MQTT a default-enabled Cargo feature ([289089b](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/289089bcbcde3db2d1ff5df13047c218a1bea9e5))
+* rewrite the RF transmitter in Rust ([b0e3cf9](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/b0e3cf9669bf51deaafbe328ec39af7adfde5612))
+* **scanner:** shorten repeated RF frames for replay ([5cc3f60](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/5cc3f602654d77a470bc793c6b66e9c2bcf11a7d))
+* **transmitter:** make FT232H opt-in and use the FTDI embedded HAL ([92b43ff](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/92b43ff9db2910a96b2cfa365c8f8b1145eb268d))
+
+
+### Bug Fixes
+
+* **mqtt:** preserve discovery IDs with sha2 0.11 ([fed1fb4](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/fed1fb48f58b82070b0aae011d35b513432ab0dd))
+
 ## [0.5.0](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 
