@@ -1,4 +1,4 @@
-use crate::plugs::Command;
+use crate::{plugs::Command, service::CommandError};
 use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
@@ -9,13 +9,27 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug)]
 pub struct ApiError(pub(super) StatusCode, pub(super) String);
 
-impl ApiError {
-    pub(super) fn internal(error: anyhow::Error) -> Self {
-        tracing::error!(%error, "RF transmission failed");
-        Self(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "RF transmission failed".into(),
-        )
+impl From<CommandError> for ApiError {
+    fn from(error: CommandError) -> Self {
+        match error {
+            CommandError::UnknownPlug => Self(StatusCode::NOT_FOUND, "Not Found".into()),
+            CommandError::Unsupported(command) => Self(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                format!("No {command} code captured for this plug"),
+            ),
+            CommandError::QueueFull => Self(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "RF transmitter queue is full".into(),
+            ),
+            CommandError::Unavailable => Self(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "RF transmitter is unavailable".into(),
+            ),
+            CommandError::TransmissionFailed => Self(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "RF transmission failed".into(),
+            ),
+        }
     }
 }
 

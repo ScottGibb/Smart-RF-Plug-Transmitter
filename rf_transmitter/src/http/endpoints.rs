@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use axum::{
     extract::{rejection::JsonRejection, Path, State as AppState},
     http::StatusCode,
@@ -8,18 +6,17 @@ use axum::{
 
 use super::{
     data_types::{PlugIndex, SetState},
-    ApiError, Service,
+    ApiError,
 };
 use crate::{
     plugs::{Command, PlugStatus},
+    service::Service,
     version::VersionResponse,
 };
 
-pub(super) async fn list_plugs(
-    AppState(service): AppState<Arc<Service>>,
-) -> Json<serde_json::Value> {
+pub(super) async fn list_plugs(AppState(service): AppState<Service>) -> Json<serde_json::Value> {
     let plugs = service
-        .plugs
+        .plugs()
         .values()
         .map(|plug| PlugIndex {
             plug_type: &plug.plug_type,
@@ -41,32 +38,28 @@ fn lookup_key(prefix: &str, address: &str) -> Result<String, ApiError> {
 }
 
 pub(super) async fn get_plug(
-    AppState(service): AppState<Arc<Service>>,
+    AppState(service): AppState<Service>,
     Path((prefix, address)): Path<(String, String)>,
 ) -> Result<Json<PlugStatus>, ApiError> {
     let key = lookup_key(&prefix, &address)?;
-    tokio::task::spawn_blocking(move || {
-        service
-            .plugs
-            .get(&key)
-            .map(|plug| Json(plug.status().clone()))
-            .ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "Not Found".into()))
-    })
-    .await
-    .map_err(|error| ApiError::internal(error.into()))?
+    service
+        .plugs()
+        .get(&key)
+        .map(|plug| Json(plug.status()))
+        .ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "Not Found".into()))
 }
 
 pub(super) async fn set_plug(
-    AppState(service): AppState<Arc<Service>>,
+    AppState(service): AppState<Service>,
     Path((prefix, address)): Path<(String, String)>,
     body: Result<Json<SetState>, JsonRejection>,
 ) -> Result<Json<PlugStatus>, ApiError> {
     let key = lookup_key(&prefix, &address)?;
-    if !service.plugs.contains_key(&key) {
+    if !service.plugs().contains_key(&key) {
         return Err(ApiError(StatusCode::NOT_FOUND, "Not Found".into()));
     }
     let body = body.map_err(|err| ApiError(StatusCode::UNPROCESSABLE_ENTITY, err.body_text()))?;
-    service.send(key, body.state).await.map(Json)
+    Ok(Json(service.send(key, body.state).await?))
 }
 
 pub(super) async fn version() -> Json<VersionResponse> {

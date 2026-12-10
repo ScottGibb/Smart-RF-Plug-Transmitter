@@ -24,6 +24,7 @@ pub struct Settings {
     pub pin_number: u8,
     pub codes_dir: PathBuf,
     pub repeat: u32,
+    pub transmitter_queue_size: usize,
     pub transmitter: Backend,
     #[cfg(feature = "ft232h")]
     pub ftdi_url: String,
@@ -39,6 +40,7 @@ impl Default for Settings {
             pin_number: 13,
             codes_dir: default_codes_dir(),
             repeat: 1,
+            transmitter_queue_size: 10,
             transmitter: Backend::default(),
             #[cfg(feature = "ft232h")]
             ftdi_url: "ftdi://ftdi:232h/1".into(),

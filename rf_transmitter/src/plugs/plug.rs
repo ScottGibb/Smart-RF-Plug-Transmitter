@@ -1,11 +1,9 @@
-use std::sync::{Mutex, MutexGuard};
+use std::sync::Mutex;
 
-use anyhow::{Context, Result};
 use chrono::Utc;
 use indexmap::IndexMap;
 
 use super::{Command, PlugStatus, Pulse};
-use crate::transmitter::Transmitter;
 
 pub struct Plug {
     pub path: String,
@@ -26,33 +24,20 @@ impl Plug {
         }
     }
 
-    pub fn status(&self) -> MutexGuard<'_, PlugStatus> {
-        self.status.lock().expect("plug status lock poisoned")
+    pub fn status(&self) -> PlugStatus {
+        self.status
+            .lock()
+            .expect("plug status lock poisoned")
+            .clone()
     }
 
-    pub fn send(
-        &self,
-        transmitter: &Mutex<Box<dyn Transmitter>>,
-        state: Command,
-        repeat: u32,
-        publish: impl FnOnce(&PlugStatus),
-    ) -> Result<PlugStatus> {
-        let pulses = self
-            .commands
-            .get(&state)
-            .with_context(|| format!("No {state} code captured for this plug"))?;
-        let mut status = self.status();
-        tracing::info!(path = self.path, %state, "Transmitting");
-        transmitter
-            .lock()
-            .map_err(|_| anyhow::anyhow!("RF transmitter lock poisoned"))?
-            .transmit(pulses, self.idle_high, repeat)?;
-        *status = PlugStatus {
-            maybe_state: state.into(),
+    pub(crate) fn record_sent(&self, command: Command) -> PlugStatus {
+        let status = PlugStatus {
+            maybe_state: command.into(),
             last_modified: Some(Utc::now()),
         };
-        publish(&status);
-        Ok(status.clone())
+        *self.status.lock().expect("plug status lock poisoned") = status.clone();
+        status
     }
 }
 

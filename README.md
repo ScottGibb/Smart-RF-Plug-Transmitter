@@ -94,6 +94,11 @@ Set `IP_ADDRESS` and `PORT_NUMBER` to change the HTTP listener (defaults
 (default `13`), `CODES_DIR` for an alternate YAML directory, and `REPEAT` for
 the number of replays per command (default `1`).
 
+HTTP and MQTT share a queue. Set `TRANSMITTER_QUEUE_SIZE` for the number of pending
+commands (default `10`). A size of `0` accepts commands only when the worker is
+ready. When the queue is full, HTTP returns `503` and MQTT logs rejected commands.
+GET shows the last successful send and its timestamp during replay.
+
 ## Home Assistant MQTT
 
 MQTT support is built in by default. Set `MQTT_HOST` to the broker used by Home Assistant. Plug addresses with both

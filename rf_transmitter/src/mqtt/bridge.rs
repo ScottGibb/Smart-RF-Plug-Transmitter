@@ -1,13 +1,13 @@
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{collections::HashMap, time::Duration};
 
 use rumqttc::{AsyncClient, Event, LastWill, MqttOptions, Outgoing, Packet, QoS};
 use tokio::{
-    sync::{broadcast, mpsc, watch},
+    sync::{broadcast, watch},
     task::JoinHandle,
 };
 
 use super::{data_types::Switch, MqttConfig};
-use crate::{http::Service, plugs::State};
+use crate::{plugs::State, service::Service};
 
 const QOS: QoS = QoS::AtLeastOnce;
 
@@ -16,13 +16,12 @@ pub struct Bridge {
     availability: String,
     network: JoinHandle<()>,
     publications: JoinHandle<()>,
-    commands: JoinHandle<()>,
 }
 
 impl Bridge {
-    pub fn start(config: MqttConfig, service: Arc<Service>) -> Self {
+    pub fn start(config: MqttConfig, service: Service) -> Self {
         let switches: HashMap<_, _> = service
-            .plugs
+            .plugs()
             .iter()
             .filter_map(|(key, plug)| {
                 Switch::new(plug, &config.topic_prefix, &config.discovery_prefix)
@@ -41,8 +40,8 @@ impl Bridge {
             options.set_credentials(username, config.password.unwrap_or_default());
         }
         let (client, mut eventloop) = AsyncClient::new(options, 64);
-        let (inbound, mut commands) = mpsc::unbounded_channel();
         let (connection, mut connected) = watch::channel(false);
+        let command_service = service.clone();
         let network = tokio::spawn(async move {
             loop {
                 match eventloop.poll().await {
@@ -56,9 +55,11 @@ impl Bridge {
                                 .ok()
                                 .and_then(|text| text.parse().ok())
                             {
-                                Some(state) => {
-                                    if inbound.send((key.clone(), state)).is_err() {
-                                        tracing::warn!(path = key, "MQTT command queue is closed");
+                                Some(command) => {
+                                    if let Err(error) =
+                                        command_service.enqueue(key.clone(), command)
+                                    {
+                                        tracing::warn!(path = key, ?error, "MQTT command rejected");
                                     }
                                 }
                                 None => tracing::warn!(path = key, "Ignoring invalid MQTT state"),
@@ -72,14 +73,6 @@ impl Bridge {
                         tracing::warn!(%error, "MQTT connection interrupted");
                         tokio::time::sleep(Duration::from_secs(1)).await;
                     }
-                }
-            }
-        });
-        let command_service = Arc::clone(&service);
-        let commands = tokio::spawn(async move {
-            while let Some((key, state)) = commands.recv().await {
-                if let Err(error) = command_service.send(key.clone(), state).await {
-                    tracing::warn!(path = key, ?error, "MQTT command failed");
                 }
             }
         });
@@ -118,14 +111,13 @@ impl Bridge {
             availability,
             network,
             publications,
-            commands,
         }
     }
 
     pub async fn close(mut self) {
-        self.commands.abort();
         self.publications.abort();
-        let _ = tokio::time::timeout(Duration::from_secs(2), async {
+        let _ = self.publications.await;
+        if tokio::time::timeout(Duration::from_secs(2), async {
             let _ = self
                 .client
                 .publish(&self.availability, QOS, true, "offline")
@@ -133,14 +125,18 @@ impl Bridge {
             let _ = self.client.disconnect().await;
             let _ = (&mut self.network).await;
         })
-        .await;
-        self.network.abort();
+        .await
+        .is_err()
+        {
+            self.network.abort();
+            let _ = self.network.await;
+        }
     }
 }
 
 async fn announce(
     client: &AsyncClient,
-    service: &Arc<Service>,
+    service: &Service,
     switches: &HashMap<String, Switch>,
     availability: &str,
 ) -> anyhow::Result<()> {
@@ -164,14 +160,11 @@ async fn announce(
 
 async fn publish_state(
     client: &AsyncClient,
-    service: &Arc<Service>,
+    service: &Service,
     key: &str,
     switch: &Switch,
 ) -> anyhow::Result<()> {
-    let plugs = Arc::clone(service);
-    let key = key.to_owned();
-    let state = tokio::task::spawn_blocking(move || plugs.plugs[&key].status().maybe_state).await?;
-    let payload = match state {
+    let payload = match service.plugs()[key].status().maybe_state {
         State::On => "On",
         State::Off => "Off",
         // Home Assistant resets the retained switch state with this payload.

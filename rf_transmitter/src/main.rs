@@ -1,11 +1,6 @@
-use std::sync::Arc;
-
-use anyhow::{ensure, Context, Result};
+use anyhow::{anyhow, ensure, Context, Result};
 use smart_rf_plug_transmitter::{
-    http::{self, Service},
-    plugs::load_plugs,
-    settings::Settings,
-    transmitter,
+    http, plugs::load_plugs, service::Service, settings::Settings, transmitter,
 };
 
 #[cfg(feature = "mqtt")]
@@ -32,9 +27,11 @@ async fn main() -> Result<()> {
             .await
             .context("bind HTTP server")?;
     let tx = transmitter::open(&settings)?;
-    let service = Arc::new(Service::new(plugs, tx, settings.repeat));
+    let (service, worker) =
+        Service::start(plugs, tx, settings.repeat, settings.transmitter_queue_size)
+            .context("start RF transmitter worker")?;
     #[cfg(feature = "mqtt")]
-    let bridge = mqtt.map(|config| Bridge::start(config, Arc::clone(&service)));
+    let bridge = mqtt.map(|config| Bridge::start(config, service.clone()));
     tracing::info!(address = %listener.local_addr()?, "Listening");
     let result = axum::serve(listener, http::router(service))
         .with_graceful_shutdown(shutdown())
@@ -43,6 +40,12 @@ async fn main() -> Result<()> {
     if let Some(bridge) = bridge {
         bridge.close().await;
     }
+    tokio::task::spawn_blocking(move || {
+        worker
+            .join()
+            .map_err(|_| anyhow!("RF transmitter worker panicked"))
+    })
+    .await??;
     result.context("serve HTTP")
 }
 

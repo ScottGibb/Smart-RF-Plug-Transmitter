@@ -10,6 +10,7 @@ services:
       - TZ=Europe/London
       - TSMT_PIN_NUMBER=13
       - PORT_NUMBER=60000
+      - TRANSMITTER_QUEUE_SIZE
       - MQTT_HOST
       - MQTT_PORT
       - MQTT_USERNAME

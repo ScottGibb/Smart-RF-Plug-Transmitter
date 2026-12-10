@@ -1,4 +1,4 @@
-use std::{path::Path, sync::Arc};
+use std::{path::Path, sync::mpsc, time::Duration};
 
 use axum::{
     body::{to_bytes, Body},
@@ -7,10 +7,13 @@ use axum::{
 };
 use serde_json::{json, Value};
 use smart_rf_plug_transmitter::{
-    http::{router, Service},
+    http::router,
     plugs::{load_plugs, Pulse},
+    service::Service,
+    settings::Settings,
     transmitter::Transmitter,
 };
+use tokio::{sync::mpsc as async_mpsc, time::timeout};
 use tower::ServiceExt;
 
 struct TestRadio {
@@ -28,11 +31,14 @@ impl Transmitter for TestRadio {
 
 fn test_server(fail: bool) -> Router {
     let plugs = load_plugs(Path::new("plug_codes")).unwrap();
-    router(Arc::new(Service::new(
+    let (service, _) = Service::start(
         plugs,
         Box::new(TestRadio { fail }),
         1,
-    )))
+        Settings::default().transmitter_queue_size,
+    )
+    .unwrap();
+    router(service)
 }
 
 async fn request(app: &Router, path: &str, body: Option<&str>) -> (StatusCode, Value) {
@@ -112,4 +118,62 @@ async fn failed_replay_does_not_update_state() {
         request(&app, path, None).await.1,
         json!({"maybe_state": "Unknown", "last_modified": null})
     );
+}
+
+struct GatedRadio {
+    started: async_mpsc::Sender<()>,
+    resume: mpsc::Receiver<()>,
+}
+
+impl Transmitter for GatedRadio {
+    fn transmit(&mut self, _: &[Pulse], _: bool, _: u32) -> anyhow::Result<()> {
+        self.started.blocking_send(())?;
+        self.resume.recv_timeout(Duration::from_secs(5))?;
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn get_returns_the_last_sent_state_during_replay() {
+    let (started, mut in_progress) = async_mpsc::channel(1);
+    let (resume, gate) = mpsc::channel();
+    let plugs = load_plugs(Path::new("plug_codes")).unwrap();
+    let (service, worker) = Service::start(
+        plugs,
+        Box::new(GatedRadio {
+            started,
+            resume: gate,
+        }),
+        1,
+        Settings::default().transmitter_queue_size,
+    )
+    .unwrap();
+    let app = router(service);
+    let path = "/plugs/EasyOnEasyOff/C/10000";
+
+    resume.send(()).unwrap();
+    let (first_status, first) = request(&app, path, Some(r#"{"state":"On"}"#)).await;
+    assert_eq!(first_status, StatusCode::OK);
+    assert_eq!(in_progress.recv().await, Some(()));
+
+    let ((status, after), (read_status, during)) =
+        tokio::join!(request(&app, path, Some(r#"{"state":"Off"}"#)), async {
+            assert_eq!(
+                timeout(Duration::from_secs(2), in_progress.recv())
+                    .await
+                    .unwrap(),
+                Some(())
+            );
+            let response = timeout(Duration::from_secs(2), request(&app, path, None)).await;
+            resume.send(()).unwrap();
+            response.expect("GET should complete while RF replay is blocked")
+        });
+    assert_eq!(read_status, StatusCode::OK);
+    assert_eq!(during, first);
+    assert_eq!(during["maybe_state"], "On");
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(after["maybe_state"], "Off");
+    assert_eq!(request(&app, path, None).await.1, after);
+    drop(app);
+    worker.join().unwrap();
 }
