@@ -37,3 +37,19 @@ jobs:
         run: cargo test --locked --all-targets --all-features
       - name: Test without optional features
         run: cargo test --locked --no-default-features
+
+  scanner:
+    name: Test the RF scanner
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rf_scanner
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+      - name: Test capture processing
+        run: uv run --locked -m unittest discover -s tests

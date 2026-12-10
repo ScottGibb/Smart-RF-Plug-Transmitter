@@ -32,6 +32,8 @@ LENGTH_TOLERANCE = 0.03  # gaps must match in length to within this fraction
 PERIOD_TOLERANCE = 0.02  # and repeat at a steady interval to within this fraction
 FRAME_MATCH = 0.8  # this fraction of frames must contain the same number of pulses
 SYNC_GAP_FACTOR = 5  # an idle run this many times the typical one separates two frames
+DEFAULT_REPLAY_FRAMES = 10
+FRAME_TIMING_TOLERANCE = 0.10
 
 
 def read_runs(path):
@@ -94,7 +96,7 @@ def _frames_match(series):
 
 
 def extract_press(runs, sample_rate, idle_high):
-    """Find the press in a noisy capture. Returns (pulses, frames, period_ms)."""
+    """Find the press and return its pulses, frame end offsets and period in ms."""
     if len(runs) < 2:
         raise ValueError(
             "the line never changed, so no signal reached the analyser. "
@@ -116,20 +118,63 @@ def extract_press(runs, sample_rate, idle_high):
 
     # Keep the complete frames between the first and last gap. Anything before
     # or after is noise, or a frame cut short while the receiver locked on.
-    press = runs[series[0][0] + 1 : series[-1][0]]
+    start = series[0][0] + 1
+    press = runs[start : series[-1][0]]
     pulses = [
         (high, (length * 1_000_000_000 + sample_rate // 2) // sample_rate)
         for high, length in press
     ]
-    frames = len(series) - 1
-    period_ms = (series[-1][1] - series[0][1]) / frames * 1000 / sample_rate
-    return pulses, frames, period_ms
+    frame_ends = [index - start for index, _, _ in series[1:]]
+    period_ms = (series[-1][1] - series[0][1]) / len(frame_ends) * 1000 / sample_rate
+    return pulses, frame_ends, period_ms
 
 
-def read_pulses(path, sample_rate, idle_high):
-    pulses, frames, period_ms = extract_press(read_runs(path), sample_rate, idle_high)
-    print(f"Found {frames} frames repeating every {period_ms:.1f} ms.")
-    return pulses
+def _waveforms_match(first, second):
+    return len(first) == len(second) and all(
+        level == other_level
+        and abs(duration - other_duration)
+        <= min(duration, other_duration) * FRAME_TIMING_TOLERANCE
+        for (level, duration), (other_level, other_duration) in zip(first, second)
+    )
+
+
+def shorten_replay(pulses, frame_ends, max_frames):
+    """Trim only the main run of matching frames, preserving other frames and gaps."""
+    if not max_frames or len(frame_ends) <= max_frames:
+        return pulses, len(frame_ends)
+
+    best_start, best_count = 0, 0
+    pulse_start, run_start = 0, 0
+    reference = pulses[: frame_ends[0]]
+    for index, pulse_end in enumerate(frame_ends):
+        frame = pulses[pulse_start:pulse_end]
+        if not _waveforms_match(reference, frame):
+            run_start, reference = index, frame
+        count = index - run_start + 1
+        if count > best_count:
+            best_start, best_count = run_start, count
+        pulse_start = pulse_end + 1
+
+    if best_count <= max_frames or best_count * 2 <= len(frame_ends):
+        return pulses, len(frame_ends)
+
+    keep_end = frame_ends[best_start + max_frames - 1]
+    run_end = frame_ends[best_start + best_count - 1]
+    # Keep the original gap immediately before the next frame, if there is one.
+    return pulses[:keep_end] + pulses[run_end:], len(
+        frame_ends
+    ) - best_count + max_frames
+
+
+def read_pulses(path, sample_rate, idle_high, max_replay_frames):
+    pulses, frame_ends, period_ms = extract_press(
+        read_runs(path), sample_rate, idle_high
+    )
+    print(f"Found {len(frame_ends)} frames spaced about {period_ms:.1f} ms apart.")
+    replay, replay_frames = shorten_replay(pulses, frame_ends, max_replay_frames)
+    if replay_frames < len(frame_ends):
+        print(f"Replay uses {replay_frames} frames after trimming repeats.")
+    return replay
 
 
 def describe_timing(pulses, idle_high):
@@ -350,7 +395,9 @@ def capture(args, name, directory):
     )
 
     try:
-        return read_pulses(samples, args.sample_rate, args.idle == "high")
+        return read_pulses(
+            samples, args.sample_rate, args.idle == "high", args.max_replay_frames
+        )
     except ValueError as error:
         # Keep the raw capture so it can be opened in PulseView.
         kept = directory.parent / f"failed_{stamped}"
@@ -374,6 +421,13 @@ def run():
     )
     parser.add_argument("--sample-rate", type=int, default=1_000_000, metavar="HZ")
     parser.add_argument("--hold", type=float, default=3.0, metavar="SECONDS")
+    parser.add_argument(
+        "--max-replay-frames",
+        type=int,
+        default=DEFAULT_REPLAY_FRAMES,
+        metavar="COUNT",
+        help=f"keep this many frames from the main repeated run (default: {DEFAULT_REPLAY_FRAMES}, 0 keeps all)",
+    )
     parser.add_argument("--idle", choices=("low", "high"), default="low")
     args = parser.parse_args()
 
@@ -381,6 +435,8 @@ def run():
         parser.error(
             "use a positive sample rate and a hold time between 0 and 30 seconds"
         )
+    if args.max_replay_frames < 0:
+        parser.error("--max-replay-frames must be zero or positive")
     if not shutil.which("sigrok-cli"):
         parser.error("sigrok-cli is missing. On macOS, run brew install sigrok-cli.")
     try:

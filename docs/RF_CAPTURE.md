@@ -25,6 +25,11 @@ brew install uv sigrok-cli
 uv run --locked --project rf_scanner rf-capture
 ```
 
+The scanner records a three-second button hold and saves up to ten frames from
+the main run of repeats in the replay YAML. It keeps distinct frames, including
+any ending sequence, with their original timings. Add `--max-replay-frames 5`
+to keep five frames from that run, or `--max-replay-frames 0` to save the full press.
+
 ### Walkthrough: one switch pattern, eight captures
 
 Suppose you want to record A–D ON/OFF with all five switches ON. Answer the setup prompts in this order.
