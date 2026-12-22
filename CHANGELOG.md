@@ -2,7 +2,6 @@
 
 ## 1.0.0 (2026-12-10)
 
-
 ### ⚠ BREAKING CHANGES
 
 * Build and run the RF transmitter with Cargo from rf_transmitter. The capture command now runs from its own uv project.
@@ -16,13 +15,11 @@
 * **scanner:** shorten repeated RF frames for replay ([5cc3f60](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/5cc3f602654d77a470bc793c6b66e9c2bcf11a7d))
 * **transmitter:** make FT232H opt-in and use the FTDI embedded HAL ([92b43ff](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/92b43ff9db2910a96b2cfa365c8f8b1145eb268d))
 
-
 ### Bug Fixes
 
 * **mqtt:** preserve discovery IDs with sha2 0.11 ([fed1fb4](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/fed1fb48f58b82070b0aae011d35b513432ab0dd))
 
 ## [0.5.0](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.4.0...v0.5.0) (2026-12-08)
-
 
 ### Features
 
@@ -34,7 +31,6 @@
 * **node-red:** wire plug controls to the HTTP API ([9ecb285](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/9ecb2850e9ffeb11242e03db350989e459a02365))
 * **rf:** support the FT232H USB transmitter ([b131985](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/b13198574da2219668205878392b0f663e2d6bdc))
 
-
 ### Bug Fixes
 
 * .gitignore not ignoring captures folder correctly ([54e46c4](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/54e46c4c69764008140c16412735d6e6f395def2))
@@ -45,24 +41,20 @@
 * **release:** sync Python project and lockfile versions ([3c4b4a2](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/3c4b4a2ecd29f660500eddc6f66e7b4a374e2a25))
 * use the correct amount of buttons and refactor the endpoints ([e0dc050](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/e0dc0507c6a8f80d8f2ca12d37964a5cf12f55ad))
 
-
 ### Documentation
 
 * add Python API examples and Pi deployment instructions ([9fdde89](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/9fdde89464a26daebf7634c994a06ba1e42fdbe9))
 
 ## [0.4.0](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.3.1...v0.4.0) (2026-09-06)
 
-
 ### Features
 
 * add continuous build and better timing mechanism ([e7edb1c](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/e7edb1cf1ff82ae1c9645ad3644e38c2afd5d418))
-
 
 ### Bug Fixes
 
 * **ci:** Make Dependabot updates Monthly ([1fd3932](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/1fd393296773c84a369065c41a062267af4f1ee6))
 * **ci:** make the CI only build dockers on releases ([db8cd99](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/db8cd9940e8887cabb0e232e781e4ac82527daf0))
-
 
 ### Reverts
 
@@ -70,13 +62,11 @@
 
 ## [0.3.1](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.3.0...v0.3.1) (2026-03-08)
 
-
 ### Documentation
 
 * migrate to svgs rather than pngs ([9da2188](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/commit/9da2188a83fabaf9dda14317dc5075d7c95af052))
 
 ## [0.3.0](https://github.com/ScottGibb/Smart-RF-Plug-Transmitter/compare/v0.2.2...v0.3.0) (2026-03-08)
-
 
 ### Features
 
