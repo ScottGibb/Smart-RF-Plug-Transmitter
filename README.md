@@ -5,7 +5,6 @@
 
 ![Languages and Tools](docs/languages-and-tools.drawio.svg)
 
-
 ## Summary
 
 This project contains a system in which regular RF plugs can be used alongside smart plugs. This allows users to reuse

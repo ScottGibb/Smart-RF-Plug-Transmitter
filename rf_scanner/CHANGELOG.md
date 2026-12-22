@@ -2,7 +2,6 @@
 
 ## 0.1.0 (2026-12-10)
 
-
 ### ⚠ BREAKING CHANGES
 
 * Build and run the RF transmitter with Cargo from rf_transmitter. The capture command now runs from its own uv project.
